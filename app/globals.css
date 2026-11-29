@@ -7,8 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-serif);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -120,7 +120,7 @@
     @apply text-[10px] font-medium uppercase tracking-[0.24em];
   }
   .display {
-    @apply font-serif font-light leading-[0.98] tracking-[-0.02em];
+    @apply font-serif font-normal leading-[1.05] tracking-[-0.02em];
   }
   .link-line {
     @apply inline-flex items-center gap-2 border-b border-current/30 pb-1 text-[10px] font-medium uppercase tracking-[0.18em] transition-colors hover:border-clay hover:text-clay;
