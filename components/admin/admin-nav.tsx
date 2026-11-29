@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
+  ChartColumn,
   Boxes,
   FileText,
   Layers,
@@ -33,7 +33,7 @@ const items: NavItem[] = [
   { href: "/admin/collections", label: "Collections", icon: Layers },
   { href: "/admin/content", label: "Content", icon: FileText },
   { href: "/admin/coupons", label: "Coupons", icon: Ticket },
-  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/analytics", label: "Analytics", icon: ChartColumn },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

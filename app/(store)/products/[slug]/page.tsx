@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Star } from "lucide-react";
+import { ChevronRight, Quote, Star } from "lucide-react";
 import { getProductBySlug, getShopProducts } from "@/lib/catalog";
-import { formatINR } from "@/lib/format";
-import { AddToCart } from "@/components/product/add-to-cart";
+import { formatDate } from "@/lib/format";
+import { ProductDetail, type ProductDetailData } from "@/components/product/product-detail";
 import { ProductGrid } from "@/components/product/product-grid";
-import dynamic from "next/dynamic";
-
-const ProductViewer3D = dynamic(() => import("@/components/product/product-viewer-3d").then((m) => m.ProductViewer3D), {
-  loading: () => <div className="rounded-xl border border-line bg-[#f3eee6] px-4 py-6 text-sm text-muted-foreground">Loading 3D preview…</div>,
-});
 
 export const instant = false;
 type Props = { params: Promise<{ slug: string }> };
@@ -33,89 +27,143 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const related = (await getShopProducts({ category: product.category.slug })).items.filter((p) => p.id !== product.id).slice(0, 4);
-  const onSale = product.compareAtPrice && Number(product.compareAtPrice) > Number(product.price);
+  const related = (await getShopProducts({ category: product.category.slug }))
+    .items.filter((p) => p.id !== product.id)
+    .slice(0, 4);
+
+  const detail: ProductDetailData = {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    description: product.description,
+    shortDescription: product.shortDescription,
+    price: Number(product.price),
+    compareAtPrice:
+      product.compareAtPrice == null ? null : Number(product.compareAtPrice),
+    stock: product.stock,
+    sizes: product.sizes,
+    colors: product.colors,
+    fabric: product.fabric,
+    care: product.care,
+    badges: product.badges,
+    rating: Number(product.rating),
+    reviewCount: product.reviewCount,
+    category: { name: product.category.name, slug: product.category.slug },
+    images: product.images.map((image) => ({
+      url: image.url,
+      altText: image.altText,
+    })),
+  };
 
   return (
-    <div className="container-x py-8 sm:py-12">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-        <Link href="/shop" className="hover:text-ink">Shop</Link><ChevronRight className="size-3" />
-        <Link href={`/shop?category=${product.category.slug}`} className="hover:text-ink">{product.category.name}</Link><ChevronRight className="size-3" />
-        <span className="text-ink">{product.name}</span>
-      </nav>
-
-      <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-14">
-        <div className="grid grid-cols-2 gap-3">
-          {product.images.map((img, i) => (
-            <div key={img.id} className={`relative overflow-hidden rounded-lg bg-sand ${i === 0 ? "col-span-2 aspect-[4/5]" : "aspect-square"}`}>
-              <Image src={img.url} alt={img.altText} fill priority={i === 0} sizes={i === 0 ? "(min-width:1024px) 50vw, 100vw" : "(min-width:1024px) 25vw, 50vw"} className="object-cover" />
-            </div>
-          ))}
-        </div>
-
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <p className="eyebrow text-clay">{product.category.name}</p>
-          <h1 className="display mt-3 text-[42px] text-ink sm:text-5xl">{product.name}</h1>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <span className="text-xl text-ink">{formatINR(product.price)}</span>
-            {onSale && <span className="text-muted-foreground line-through">{formatINR(product.compareAtPrice!)}</span>}
-            {Number(product.rating) > 0 && (
-              <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-                <Star className="size-4 fill-clay text-clay" /> {Number(product.rating).toFixed(1)} ({product.reviewCount})
-              </span>
-            )}
-          </div>
-
-          {product.shortDescription && <p className="mt-5 max-w-xl text-[15px] leading-[1.8] text-muted-foreground">{product.shortDescription}</p>}
-
-          <div className="mt-8">
-            <AddToCart
-              product={{
-                id: product.id,
-                slug: product.slug,
-                name: product.name,
-                price: Number(product.price),
-                image: product.images[0]?.url ?? "/images/banners/hero-1.jpg",
-                stock: product.stock,
-                sizes: product.sizes,
-                colors: product.colors,
-              }}
-            />
-          </div>
-
-          <div className="mt-8">
-            <ProductViewer3D name={product.name} />
-          </div>
-
-          <div className="mt-8 divide-y divide-line border-y border-line">
-            <details className="group py-4" open>
-              <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-medium uppercase tracking-[0.16em] text-ink">Details <span className="text-clay group-open:rotate-45 transition-transform">+</span></summary>
-              <div className="prose prose-sm mt-3 max-w-none text-muted-foreground [&_h3]:font-serif [&_h3]:text-lg [&_h3]:font-light [&_h3]:text-ink [&_li]:my-0.5 [&_ul]:my-2" dangerouslySetInnerHTML={{ __html: product.description }} />
-            </details>
-            {(product.fabric || product.care) && (
-              <details className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-medium uppercase tracking-[0.16em] text-ink">Fabric & care <span className="text-clay group-open:rotate-45 transition-transform">+</span></summary>
-                <div className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
-                  {product.fabric && <p><span className="text-ink">Fabric:</span> {product.fabric}</p>}
-                  {product.care && <p><span className="text-ink">Care:</span> {product.care}</p>}
-                </div>
-              </details>
-            )}
-            <details className="group py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-medium uppercase tracking-[0.16em] text-ink">Shipping <span className="text-clay group-open:rotate-45 transition-transform">+</span></summary>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Free shipping on orders over ₹999. Standard delivery in 3–7 business days. Test checkout only — no real payments.</p>
-            </details>
-          </div>
-        </div>
+    <>
+      <div className="border-b border-line/70 bg-white/50">
+        <nav
+          aria-label="Breadcrumb"
+          className="container-x flex flex-wrap items-center gap-1.5 py-3 text-[11px] uppercase tracking-[0.14em] text-muted-foreground"
+        >
+          <Link href="/" className="transition-colors hover:text-ink">Home</Link>
+          <ChevronRight className="size-3" />
+          <Link href="/shop" className="transition-colors hover:text-ink">Shop</Link>
+          <ChevronRight className="size-3" />
+          <Link
+            href={`/shop?category=${product.category.slug}`}
+            className="transition-colors hover:text-ink"
+          >
+            {product.category.name}
+          </Link>
+          <ChevronRight className="size-3" />
+          <span className="max-w-[180px] truncate text-ink sm:max-w-none">{product.name}</span>
+        </nav>
       </div>
 
-      {related.length > 0 && (
-        <section className="mt-20 border-t border-line pt-16">
-          <p className="eyebrow text-clay">You may also like</p>
-          <h2 className="display mt-3 text-[36px] text-ink sm:text-5xl">More from this chapter</h2>
-          <div className="mt-10"><ProductGrid products={related} /></div>
+      <ProductDetail product={detail} />
+
+      {product.reviews.length > 0 && (
+        <section className="border-t border-line bg-white/50">
+          <div className="container-x py-14 sm:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow text-coral">Kind words</p>
+                <h2 className="display mt-2 text-[34px] text-ink sm:text-[44px]">
+                  What parents say
+                </h2>
+              </div>
+              {detail.rating > 0 && (
+                <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm ring-1 ring-line">
+                  <Star className="size-4 fill-butter text-butter" />
+                  <span className="font-semibold text-ink">{detail.rating.toFixed(1)}</span>
+                  <span className="text-muted-foreground">· {detail.reviewCount} reviews</span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {product.reviews.map((review) => (
+                <article
+                  key={review.id}
+                  className="flex flex-col rounded-2xl border border-line bg-white p-5 shadow-sm"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className={
+                            star <= review.rating
+                              ? "size-4 fill-butter text-butter"
+                              : "size-4 fill-line text-line"
+                          }
+                        />
+                      ))}
+                    </div>
+                    <Quote className="size-5 text-peach" />
+                  </div>
+                  {review.title && (
+                    <h3 className="mt-3 font-serif text-lg text-ink">{review.title}</h3>
+                  )}
+                  {review.comment && (
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+                      {review.comment}
+                    </p>
+                  )}
+                  <footer className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3 text-[11px] text-muted-foreground">
+                    <span className="flex items-center gap-2 font-semibold uppercase tracking-[0.1em] text-ink/70">
+                      <span className="flex size-7 items-center justify-center rounded-full bg-peach text-[10px] font-bold text-coral">
+                        {review.authorName.charAt(0)}
+                      </span>
+                      {review.authorName}
+                    </span>
+                    <span>{formatDate(review.createdAt)}</span>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          </div>
         </section>
       )}
-    </div>
+
+      {related.length > 0 && (
+        <section className="container-x pb-16 pt-14 sm:pb-20 sm:pt-20">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow text-coral">You may also like</p>
+              <h2 className="display mt-2 text-[34px] text-ink sm:text-[44px]">
+                More from this chapter
+              </h2>
+            </div>
+            <Link
+              href={`/shop?category=${product.category.slug}`}
+              className="text-xs font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:text-coral"
+            >
+              View all
+            </Link>
+          </div>
+          <div className="mt-8">
+            <ProductGrid products={related} />
+          </div>
+        </section>
+      )}
+    </>
   );
 }

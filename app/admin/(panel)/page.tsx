@@ -3,9 +3,9 @@ import Image from "next/image";
 import {
   ArrowUpRight,
   Boxes,
-  CheckCircle2,
-  CircleAlert,
-  ImageIcon,
+  CircleCheck,
+  CircleExclamationPoint,
+  Image as ImageIcon,
   IndianRupee,
   Layers,
   Mail,
@@ -198,7 +198,7 @@ export default async function AdminDashboardPage() {
             Database connected
           </span>
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[9px] uppercase tracking-[0.14em] text-ink/60">
-            <CheckCircle2 className="size-3 text-clay" aria-hidden />
+            <CircleCheck className="size-3 text-clay" aria-hidden />
             Step 2 verified
           </span>
         </div>
@@ -328,7 +328,7 @@ export default async function AdminDashboardPage() {
             <ul className="space-y-3.5">
               {checklist.map((item) => (
                 <li key={item.label} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-clay" aria-hidden />
+                  <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-clay" aria-hidden />
                   <div>
                     <p className="text-[11.5px] leading-snug text-cream/90">{item.label}</p>
                     <p className="mt-0.5 text-[9.5px] text-cream/45">{item.detail}</p>
@@ -399,9 +399,9 @@ export default async function AdminDashboardPage() {
             <div className="flex items-center justify-between gap-3 rounded-md border border-line px-3 py-2.5">
               <div className="flex items-center gap-2">
                 {lowStock > 0 ? (
-                  <CircleAlert className="size-3.5 text-amber-600" aria-hidden />
+                  <CircleExclamationPoint className="size-3.5 text-amber-600" aria-hidden />
                 ) : (
-                  <CheckCircle2 className="size-3.5 text-emerald-600" aria-hidden />
+                  <CircleCheck className="size-3.5 text-emerald-600" aria-hidden />
                 )}
                 <span className="text-[10.5px] text-muted-foreground">Low stock (&lt; 10)</span>
               </div>

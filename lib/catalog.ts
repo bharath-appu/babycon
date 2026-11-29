@@ -25,9 +25,56 @@ export const PRODUCT_CARD_SELECT = {
   },
 } satisfies Prisma.ProductSelect;
 
-export type ProductCardData = Prisma.ProductGetPayload<{
+export type ProductImageData = { url: string; altText: string };
+
+export type ProductCardData = {
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  compareAtPrice: number | null;
+  shortDescription: string | null;
+  stock: number;
+  sizes: string[];
+  colors: string[];
+  badges: string[];
+  rating: number;
+  reviewCount: number;
+  isFeatured: boolean;
+  createdAt: string;
+  category: { name: string; slug: string };
+  images: ProductImageData[];
+};
+
+type RawProductCard = Prisma.ProductGetPayload<{
   select: typeof PRODUCT_CARD_SELECT;
 }>;
+
+/** Prisma Decimal and Date values cannot cross the server/client boundary. */
+export function toProductCard(product: RawProductCard): ProductCardData {
+  return {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    price: Number(product.price),
+    compareAtPrice:
+      product.compareAtPrice == null ? null : Number(product.compareAtPrice),
+    shortDescription: product.shortDescription,
+    stock: product.stock,
+    sizes: product.sizes,
+    colors: product.colors,
+    badges: product.badges,
+    rating: Number(product.rating),
+    reviewCount: product.reviewCount,
+    isFeatured: product.isFeatured,
+    createdAt: product.createdAt.toISOString(),
+    category: { name: product.category.name, slug: product.category.slug },
+    images: product.images.map((image) => ({
+      url: image.url,
+      altText: image.altText,
+    })),
+  };
+}
 
 export const getActiveCategories = cache(async () => {
   return prisma.category.findMany({
@@ -53,22 +100,24 @@ export const getAllCollections = cache(async () => {
   });
 });
 
-export const getFeaturedProducts = cache(async (limit = 8) => {
-  return prisma.product.findMany({
+export const getFeaturedProducts = cache(async (limit = 8): Promise<ProductCardData[]> => {
+  const products = await prisma.product.findMany({
     where: { isActive: true, isFeatured: true },
     select: PRODUCT_CARD_SELECT,
     orderBy: [{ soldCount: "desc" }, { createdAt: "desc" }],
     take: limit,
   });
+  return products.map(toProductCard);
 });
 
-export const getNewProducts = cache(async (limit = 8) => {
-  return prisma.product.findMany({
+export const getNewProducts = cache(async (limit = 8): Promise<ProductCardData[]> => {
+  const products = await prisma.product.findMany({
     where: { isActive: true },
     select: PRODUCT_CARD_SELECT,
     orderBy: { createdAt: "desc" },
     take: limit,
   });
+  return products.map(toProductCard);
 });
 
 export const getProductBySlug = cache(async (slug: string) => {
@@ -147,7 +196,7 @@ export async function getShopProducts(filters: ShopFilters) {
     }
   })();
 
-  const [items, total] = await Promise.all([
+  const [rows, total] = await Promise.all([
     prisma.product.findMany({
       where,
       select: PRODUCT_CARD_SELECT,
@@ -158,7 +207,13 @@ export async function getShopProducts(filters: ShopFilters) {
     prisma.product.count({ where }),
   ]);
 
-  return { items, total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) };
+  return {
+    items: rows.map(toProductCard),
+    total,
+    page,
+    pageSize,
+    pages: Math.max(1, Math.ceil(total / pageSize)),
+  };
 }
 
 export const getHomepageContent = cache(async () => {

@@ -14,48 +14,52 @@ export function HeroVideo({ poster, src = "/videos/hero.mp4" }: Props) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
-    const v = videoRef.current;
-    if (!v) return;
-    const onReady = () => setReady(true);
-    const onError = () => setFailed(true);
-    v.addEventListener("loadeddata", onReady);
-    v.addEventListener("error", onError);
-    // If source missing, trigger error fallback
-    if (v.error) setFailed(true);
-    return () => {
-      v.removeEventListener("loadeddata", onReady);
-      v.removeEventListener("error", onError);
-    };
+    const video = videoRef.current;
+    if (!video) return;
+    // The video may have buffered before hydration, so read the current state
+    // instead of waiting for an event that has already fired.
+    if (video.readyState >= 2) setReady(true);
+    const attempt = video.play();
+    if (attempt) attempt.catch(() => undefined);
   }, []);
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[#f3eee6]">
+    <div className="absolute inset-0 overflow-hidden bg-sand">
       <Image
         src={poster}
         alt=""
         fill
-        priority
+        loading="eager"
+        fetchPriority="high"
         sizes="100vw"
-        className={`object-cover transition-opacity duration-700 ${ready && !failed ? "opacity-0" : "opacity-100"}`}
+        className={`object-cover transition-opacity duration-700 ${
+          ready && !failed ? "opacity-0" : "opacity-100"
+        }`}
       />
+
       {!failed && (
         <video
           ref={videoRef}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+            ready ? "opacity-100" : "opacity-0"
+          }`}
           autoPlay
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
           poster={poster}
+          onLoadedData={() => setReady(true)}
+          onCanPlay={() => setReady(true)}
+          onPlaying={() => setReady(true)}
+          onError={() => setFailed(true)}
         >
           <source src={src} type="video/mp4" />
         </video>
       )}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,248,240,.88),rgba(255,248,240,.45)_45%,rgba(255,248,240,.2))] lg:bg-[linear-gradient(to_right,rgba(255,248,240,.92),rgba(255,248,240,.55)_42%,rgba(255,248,240,.15))]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-cream/40 via-transparent to-cream/10" />
+
+      {/* Mobile keeps the footage clear; desktop fades the left edge for copy. */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(43,33,24,0.22),transparent_32%)] lg:bg-[linear-gradient(to_right,rgba(255,248,240,0.92),rgba(255,248,240,0.6)_42%,rgba(255,248,240,0.08))]" />
     </div>
   );
 }

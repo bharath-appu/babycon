@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { ArrowRight, CircleCheck, Mail, Package, Truck } from "lucide-react";
 import { formatINR } from "@/lib/format";
 
 export const instant = false;
@@ -13,15 +13,49 @@ export default async function CheckoutSuccessPage({ searchParams }: Props) {
   const total = Number(one(sp.total) ?? 0);
 
   return (
-    <div className="container-x py-20 text-center">
-      <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
-      <p className="eyebrow mt-5 text-clay">Test order placed</p>
-      <h1 className="display mt-3 text-[42px] text-ink sm:text-5xl">Thank you</h1>
-      <p className="mt-4 text-sm text-muted-foreground">Order <span className="font-medium text-ink">{order}</span>{total ? <> · {formatINR(total)}</> : null}</p>
-      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">This was a test-mode checkout. No real payment was collected. Razorpay live/test key integration is the next production step.</p>
-      <div className="mt-8 flex justify-center gap-3">
-        <Link href="/shop" className="inline-flex h-11 items-center rounded-md bg-forest px-6 text-[10px] uppercase tracking-[0.18em] text-cream">Continue shopping</Link>
-        <Link href="/" className="inline-flex h-11 items-center rounded-md border border-line px-6 text-[10px] uppercase tracking-[0.18em] text-ink">Home</Link>
+    <div className="container-x py-16 sm:py-24">
+      <div className="mx-auto max-w-xl text-center">
+        <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-mint ring-8 ring-mint/40">
+          <CircleCheck className="size-10 text-forest" />
+        </span>
+        <p className="eyebrow mt-6 text-coral">Test order placed</p>
+        <h1 className="display mt-3 text-[42px] text-ink sm:text-[56px]">Thank you!</h1>
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+          Your order{" "}
+          <span className="font-semibold text-ink">{order}</span>
+          {total ? <> · {formatINR(total)}</> : null} is in. A confirmation is on its way.
+        </p>
+
+        <div className="mt-8 rounded-3xl border border-line bg-white p-6 text-left shadow-sm">
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              { icon: Mail, title: "Confirmation", text: "Sent to your inbox" },
+              { icon: Package, title: "Packed", text: "Within 1–2 days" },
+              { icon: Truck, title: "Delivery", text: "3–7 business days" },
+            ].map(({ icon: Icon, title, text }) => (
+              <div key={title} className="text-center sm:text-left">
+                <span className="mx-auto flex size-9 items-center justify-center rounded-full bg-peach sm:mx-0">
+                  <Icon className="size-4 text-coral" />
+                </span>
+                <p className="mt-2 text-[12px] font-semibold text-ink">{title}</p>
+                <p className="text-[11px] text-muted-foreground">{text}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 rounded-xl bg-cream/70 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+            This was a test-mode checkout — no real payment was collected. Razorpay live/test key
+            integration is the next production step.
+          </p>
+        </div>
+
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <Link href="/shop" className="btn-primary">
+            Continue shopping <ArrowRight className="size-4" />
+          </Link>
+          <Link href="/" className="btn-soft">
+            Back home
+          </Link>
+        </div>
       </div>
     </div>
   );

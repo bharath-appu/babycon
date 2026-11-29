@@ -17,10 +17,10 @@ export function Logo({
         className
       )}
     >
-      <span className="font-serif text-[27px] font-medium leading-none tracking-[-0.045em]">
+      <span className="font-serif text-[27px] font-semibold leading-none tracking-[-0.045em]">
         babycon
       </span>
-      <span className="mb-1 size-1.5 rounded-full bg-clay" aria-hidden />
+      <span className="mb-1.5 size-2 rounded-full bg-coral" aria-hidden />
     </Link>
   );
 }
