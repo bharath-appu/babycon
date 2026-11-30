@@ -6,6 +6,9 @@ import { getProductBySlug, getShopProducts } from "@/lib/catalog";
 import { formatDate } from "@/lib/format";
 import { ProductDetail, type ProductDetailData } from "@/components/product/product-detail";
 import { ProductGrid } from "@/components/product/product-grid";
+import { JsonLd } from "@/components/seo/json-ld";
+
+const base = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 export const instant = false;
 type Props = { params: Promise<{ slug: string }> };
@@ -15,10 +18,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug(slug);
   if (!product) return {};
   const image = product.images[0]?.url;
+  const title = product.seoTitle ?? product.name;
+  const description = product.seoDesc ?? product.shortDescription ?? undefined;
   return {
-    title: product.seoTitle ?? product.name,
-    description: product.seoDesc ?? product.shortDescription ?? undefined,
-    openGraph: image ? { images: [{ url: image }] } : undefined,
+    title,
+    description,
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: `/products/${product.slug}`,
+      images: image ? [{ url: image, alt: product.name }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: image ? [image] : undefined,
+    },
   };
 }
 
@@ -55,8 +73,52 @@ export default async function ProductPage({ params }: Props) {
     })),
   };
 
+  const productUrl = `${base}/products/${product.slug}`;
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.shortDescription ?? undefined,
+    image: product.images.map((img) => (img.url.startsWith("http") ? img.url : `${base}${img.url}`)),
+    sku: product.sku,
+    brand: { "@type": "Brand", name: "Babycon" },
+    offers: {
+      "@type": "Offer",
+      url: productUrl,
+      priceCurrency: "INR",
+      price: Number(product.price),
+      availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+    },
+    ...(product.reviewCount > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(product.rating),
+            reviewCount: product.reviewCount,
+          },
+        }
+      : {}),
+  };
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: base },
+      { "@type": "ListItem", position: 2, name: "Shop", item: `${base}/shop` },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: product.category.name,
+        item: `${base}/shop?category=${product.category.slug}`,
+      },
+      { "@type": "ListItem", position: 4, name: product.name, item: productUrl },
+    ],
+  };
+
   return (
     <>
+      <JsonLd data={[productJsonLd, breadcrumbJsonLd]} />
       <div className="border-b border-line/70 bg-white/50">
         <nav
           aria-label="Breadcrumb"

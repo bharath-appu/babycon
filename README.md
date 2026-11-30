@@ -1,24 +1,23 @@
 ﻿# Babycon
 
-A production-grade rebuild of the Babycon storefront — premium baby essentials, made in small batches.
+A production-grade Babycon storefront and admin studio for premium baby essentials, made in small batches.
 
 Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS 4**, **shadcn/ui**, **Prisma 6**, **PostgreSQL**, and **NextAuth v5**.
 
-> **Current milestone: Step 1–2 complete.** The project scaffold, database schema, catalog seed, admin authentication, and a live database verification dashboard are ready. The storefront itself is Step 3.
+> **Status:** storefront, admin CRUD, DB-backed cart, SEO, and Razorpay **test-mode** checkout are implemented. Production payment capture and live shipping/provider integrations remain.
 
 ---
 
-## What is already in place
+## Features
 
-- **Next.js 16.4.6** App Router, TypeScript, Tailwind 4, shadcn/ui (`radix-nova` preset)
-- **PostgreSQL + Prisma 6.19.3** with a full commerce/CMS schema and an applied `init` migration
-- **104 products** recovered from the demo, with prices, compare-at prices, SKUs, stock, sizes, colours, descriptions, highlights, ratings, badges, and collection links
-- **185 product images** stored locally in `public/images/products/` (64 MB), plus 14 banner/collection assets
-- **10 categories**, **8 collections**, **10 sample orders**, **6 reviews**, **3 coupons**, homepage sections, FAQs, testimonials, banners, settings, shipping zones, and email templates
-- **NextAuth v5** credentials login, optional Resend magic links, JWT sessions (7 days), and `ADMIN` / `MANAGER` / `VIEWER` / `CUSTOMER` roles
-- **Protected `/admin`** route group with its own layout, sidebar, sign-out, and a live dashboard showing real database counts
-- **INR formatting** (`₹1,499`) and **DD MMM YYYY** dates via `lib/format.ts`
-- Responsive, mobile-first admin and login screens with the Babycon brand palette
+- **Storefront** — home with a baby/child hero video, shop with filters/sort/pagination, collections, product detail, search, wishlist, cart drawer, checkout, and order success
+- **Catalog** — 104 products, 185 local product images, 10 categories, 8 collections, reviews, badges, sizes, colours, and stock
+- **Cart** — localStorage for instant UI plus a database-backed `/api/cart` session sync
+- **Checkout** — server-validated orders, atomic stock decrement, Razorpay test checkout, signature verification, and webhook handling
+- **Admin** — dashboard, products, orders, customers, inventory, collections, content, coupons, analytics, and settings
+- **Auth** — NextAuth v5 credentials login, optional Resend magic links, JWT sessions, and `ADMIN` / `MANAGER` / `VIEWER` / `CUSTOMER` roles
+- **SEO** — metadata, canonicals, sitemap, robots, Organization/WebSite/Product/Breadcrumb JSON-LD
+- **Design** — mobile-first, WCAG AA-minded, INR formatting (`₹1,499`), and `DD MMM YYYY` dates
 
 ---
 
@@ -31,8 +30,7 @@ npm install
 # 2. Start the local Prisma Postgres server (detached)
 npm run db:start
 
-# 3. Confirm the DATABASE_URL in .env matches `prisma dev ls`
-#    (the local URL is also printed by db:start)
+# 3. Confirm DATABASE_URL in .env matches `npx prisma dev ls`
 
 # 4. Apply migrations and seed the catalog
 npm run db:migrate
@@ -44,8 +42,8 @@ npm run dev
 
 Open:
 
-- Storefront placeholder — <http://localhost:3000>
-- Admin — <http://localhost:3000/admin> (redirects to the login page)
+- Storefront — <http://localhost:3000>
+- Admin — <http://localhost:3000/admin>
 - Prisma Studio — `npm run db:studio`
 
 ### Seeded accounts
@@ -57,25 +55,33 @@ Open:
 | Viewer | `viewer@babycon.in` | `BabyconViewer2026!` |
 | Customer | `ananya.rao@example.com` | `Babycon2026!` |
 
-Only staff roles can sign in to `/admin`. Customers cannot access the studio.
+Only staff roles can sign in to `/admin`.
 
 ---
 
 ## Environment
 
-Copy `.env.example` to `.env` and fill in real values for production. Local development is already configured.
+Copy `.env.example` to `.env` and fill in real values for production.
 
 ```env
 DATABASE_URL="postgres://postgres:postgres@localhost:51214/template1?sslmode=disable&pgbouncer=true&connection_limit=1"
 AUTH_SECRET="..."
 AUTH_URL="http://localhost:3000"
 NEXTAUTH_URL="http://localhost:3000"
+AUTH_TRUST_HOST="true"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
+
+# Razorpay test mode
+RAZORPAY_KEY_ID="rzp_test_..."
+RAZORPAY_KEY_SECRET="..."
+RAZORPAY_WEBHOOK_SECRET="..."
 ```
 
-The local Prisma Postgres proxy shares one connection, so `pgbouncer=true&connection_limit=1` is required. Parallel prepared statements will otherwise fail with `prepared statement "s0" already exists`.
+The local Prisma Postgres proxy shares one connection, so `pgbouncer=true&connection_limit=1` is required. Parallel prepared statements otherwise fail with `prepared statement "s0" already exists`.
 
-For production, point `DATABASE_URL` at Neon or Supabase with `sslmode=require`, generate a fresh `AUTH_SECRET`, and add Razorpay test keys. Razorpay is **test mode only** in this build.
+For production, point `DATABASE_URL` at Neon or Supabase with `sslmode=require`, generate a fresh `AUTH_SECRET`, and use Razorpay **test** keys. Configure the Razorpay webhook to `https://your-domain/api/razorpay/webhook` with the same `RAZORPAY_WEBHOOK_SECRET`.
+
+Without Razorpay keys, checkout still creates a `PENDING` order and returns a test-mode response. No real payment is captured.
 
 ---
 
@@ -96,67 +102,78 @@ For production, point `DATABASE_URL` at Neon or Supabase with `sslmode=require`,
 
 ---
 
+## Routes
+
+### Storefront
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Home, hero video, featured collections, editorial content |
+| `/shop` | Catalog with search, category/collection filters, sorting, pagination |
+| `/collections/[slug]` | Collection landing page |
+| `/products/[slug]` | Product detail with gallery, variants, reviews, JSON-LD |
+| `/search` | Storefront search (noindex) |
+| `/wishlist` | Local wishlist (noindex) |
+| `/checkout` | Checkout form and Razorpay test flow (noindex) |
+| `/checkout/success` | Order status lookup |
+| `/sitemap.xml`, `/robots.txt` | SEO endpoints |
+
+### Admin
+
+`/admin` (dashboard), `/admin/products`, `/admin/orders`, `/admin/customers`, `/admin/inventory`, `/admin/collections`, `/admin/content`, `/admin/coupons`, `/admin/analytics`, `/admin/settings`.
+
+### API
+
+| Route | Purpose |
+| --- | --- |
+| `/api/auth/[...nextauth]` | Auth.js handlers |
+| `/api/cart` | GET/PUT/DELETE database cart session |
+| `/api/checkout` | Validate checkout, create order, optional Razorpay order |
+| `/api/razorpay/verify` | Verify payment signature and mark order paid |
+| `/api/razorpay/webhook` | Razorpay webhook with HMAC verification |
+| `/api/products/by-ids` | Hydrate local cart items from the database |
+
+---
+
 ## Project structure
 
 ```text
-D:\ABNP
-├─ app/
-│  ├─ admin/
-│  │  ├─ actions.ts                  # sign-out server action
-│  │  ├─ login/
-│  │  │  ├─ actions.ts               # credentials server action
-│  │  │  ├─ login-form.tsx           # client form, validation, demo fill
-│  │  │  └─ page.tsx                 # split-screen admin login
-│  │  └─ (panel)/
-│  │     ├─ layout.tsx               # staff guard + admin shell
-│  │     └─ page.tsx                 # live DB verification dashboard
-│  ├─ api/auth/[...nextauth]/
-│  │  └─ route.ts                    # Auth.js handlers
-│  ├─ globals.css                    # Tailwind 4 + Babycon brand tokens
-│  ├─ icon.svg                       # app icon
-│  ├─ layout.tsx                     # fonts, metadata, JSON-LD-ready shell
-│  └─ page.tsx                       # branded Step 2 holding page
-├─ components/
-│  ├─ admin/admin-nav.tsx            # active-aware admin navigation
-│  ├─ brand/logo.tsx                 # wordmark
-│  └─ ui/                            # shadcn primitives
-├─ lib/
-│  ├─ db.ts                          # Prisma singleton
-│  ├─ format.ts                      # INR, dates, initials
-│  ├─ utils.ts                       # cn()
-│  └─ validations/auth.ts            # Zod login schema
-├─ prisma/
-│  ├─ data/products.json             # 104 recovered products
-│  ├─ migrations/20261128073310_init/
-│  ├─ schema.prisma                  # full commerce/CMS schema
-│  └─ seed.ts                        # idempotent reset + seed
-├─ public/
-│  ├─ icon.svg
-│  └─ images/
-│     ├─ banners/                    # hero, editorial, story
-│     ├─ collections/                # 8 collection covers
-│     └─ products/                   # 185 local product images
-├─ scripts/
-│  ├─ check-db.ts                    # integrity + credential check
-│  ├─ download-assets.mjs            # banner/collection downloader
-│  └─ download-images.mjs            # product image downloader
-├─ types/next-auth.d.ts              # Session/User/JWT role augmentation
-├─ auth.config.ts                    # edge-safe config + authorized callback
-├─ auth.ts                           # Credentials + Resend + Prisma adapter
-├─ proxy.ts                          # /admin route protection (Next 16)
-├─ next.config.ts
-├─ package.json
-└─ README.md
+app/
+  (store)/                  # storefront route group
+  admin/                    # login + protected panel
+    (panel)/actions.ts      # admin server actions
+    (panel)/_lib/           # query param helpers
+  api/                      # auth, cart, checkout, Razorpay, products
+  sitemap.ts, robots.ts     # SEO
+components/
+  admin/                    # admin UI primitives
+  home/                     # hero video and homepage sections
+  product/                  # product grid/cards
+  seo/                      # JSON-LD helper
+  ui/                       # shadcn primitives
+lib/
+  store/                    # cart + wishlist contexts
+  db.ts                     # Prisma singleton
+  format.ts                 # INR, dates, initials
+prisma/
+  data/products.json        # 104 recovered products
+  migrations/               # init migration
+  schema.prisma             # commerce/CMS schema
+  seed.ts                   # idempotent reset + seed
+public/
+  images/                   # banners, collections, products
+  videos/hero.mp4           # Mixkit baby clip (free license)
+auth.config.ts              # edge-safe auth config
+auth.ts                     # Credentials + Resend + Prisma adapter
+proxy.ts                    # /admin route protection
 ```
 
 ---
 
 ## Database model
 
-The Prisma schema covers the full build, not just Step 2:
-
 - **Auth:** `User`, `Account`, `Session`, `VerificationToken`
-- **Catalog:** `Product`, `ProductImage`, `Category`, `Collection` (implicit many-to-many)
+- **Catalog:** `Product`, `ProductImage`, `Category`, `Collection`
 - **Commerce:** `Order`, `OrderItem`, `OrderEvent`, `CartItem`, `WishlistItem`, `Address`, `Coupon`, `CouponRedemption`, `Review`
 - **Operations:** `InventoryLog`, `ShippingZone`, `EmailTemplate`, `AuditLog`
 - **Content:** `Banner`, `HomepageSection`, `Testimonial`, `Faq`, `ContactMessage`, `NewsletterSubscriber`, `SiteSetting`
@@ -167,60 +184,29 @@ Enums: `Role`, `OrderStatus`, `PaymentStatus`, `PaymentMethod`, `CouponType`, `I
 
 ## Verification
 
-Run the database integrity check:
-
 ```bash
-npx tsx scripts/check-db.ts
-```
-
-Expected highlights:
-
-- 9 users (3 staff + 6 customers)
-- 104 products, 185 images, 10 categories, 8 collections
-- 10 orders with items and events
-- Admin password verifies against the bcrypt hash
-- Paid revenue aggregates correctly
-
-The `/admin` dashboard also proves the live connection on every request: it renders product, order, customer, revenue, inventory, review, and content counts from PostgreSQL, plus the query latency.
-
-Production build verified with:
-
-```bash
+npx tsc --noEmit
+npm run lint
 npm run build
 ```
 
-Routes:
+Checked locally:
 
-```text
-○ /                     Static holding page
-○ /admin/login          Static login
-ƒ /admin                Dynamic, protected dashboard
-ƒ /api/auth/[...nextauth]
-ƒ Proxy (Middleware)
-```
+- `/`, `/shop`, `/products/[slug]`, `/collections/[slug]`, `/search`, `/wishlist`, `/checkout` → `200`
+- `/sitemap.xml`, `/robots.txt` → `200`
+- Admin login plus all admin sections and detail pages → `200`
+- `/api/cart` GET/PUT round-trip → `200`
 
----
+### Deployment
 
-## Security notes
+The app is Vercel-ready. Set the environment variables above in the Vercel project, point `DATABASE_URL` at a hosted Postgres (Neon/Supabase), then redeploy. Local Prisma Postgres is not reachable from Vercel.
 
-- Passwords are hashed with bcrypt (cost 12).
-- Sessions are signed JWTs with a 7-day max age.
-- `/admin` is protected twice: in `proxy.ts` for the optimistic check and again in the panel layout for the authoritative check.
-- Credentials login rejects inactive users and any role outside `ADMIN`, `MANAGER`, `VIEWER`.
-- `.env` is git-ignored; `.env.example` contains placeholders only.
-- No real payment credentials are present. Razorpay remains in test mode.
+Vercel Hobby is for non-commercial use. A commercial store needs Vercel Pro or a free commercial stack such as Cloudflare Workers/Pages + Neon Free + R2.
 
 ---
 
-## Next: Step 3
+## Notes
 
-The storefront rebuild will add:
-
-1. Global header, announcement bar, footer, cart drawer, and mobile navigation
-2. Homepage chapters driven by `HomepageSection`, `Banner`, `Collection`, and `Testimonial`
-3. Shop, collection, and product detail pages backed by Prisma
-4. Search, filters, sorting, wishlist, and cart persistence
-5. SEO metadata, JSON-LD, sitemap, and robots
-6. The first lazy-loaded R3F product experience with a WebGL fallback
-
-Step 1–2 is intentionally scoped to the foundation. The admin CRUD screens, checkout, and 3D experiences follow in later steps.
+- Razorpay is **test mode only** in this build; no live keys or real capture.
+- The hero video is a free Mixkit clip stored at `public/videos/hero.mp4`; replace it with licensed brand footage before launch.
+- Product images are local demo assets recovered from the original storefront.

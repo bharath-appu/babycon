@@ -26,10 +26,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const col = await getCollectionBySlug(slug);
   if (!col) return {};
+  const title = col.name;
+  const description = col.description ?? `Shop ${col.name} at Babycon.`;
   return {
-    title: col.name,
-    description: col.description ?? `Shop ${col.name} at Babycon.`,
-    openGraph: col.image ? { images: [{ url: col.image }] } : undefined,
+    title,
+    description,
+    alternates: { canonical: `/collections/${col.slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `/collections/${col.slug}`,
+      images: col.image ? [{ url: col.image, alt: col.name }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: col.image ? [col.image] : undefined,
+    },
   };
 }
 

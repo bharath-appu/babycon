@@ -8,7 +8,14 @@ import { SortSelect } from "@/components/product/sort-select";
 export const instant = false;
 export const metadata: Metadata = {
   title: "Shop",
-  description: "Shop premium muslin, cotton and newborn essentials from Babycon.",
+  description: "Shop premium baby essentials from Babycon — soft muslin, gentle cottons and heirloom-quality pieces.",
+  alternates: { canonical: "/shop" },
+  openGraph: {
+    title: "Shop premium baby essentials | Babycon",
+    description: "Soft muslin, gentle cottons and heirloom-quality pieces for your little one's first chapters.",
+    url: "/shop",
+    images: ["/images/banners/hero-1.jpg"],
+  },
 };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };

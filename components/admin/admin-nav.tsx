@@ -21,11 +21,10 @@ type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
-  ready?: boolean;
 };
 
 const items: NavItem[] = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, ready: true },
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/customers", label: "Customers", icon: Users },
@@ -64,25 +63,6 @@ export function AdminNav({ layout = "vertical" }: { layout?: "vertical" | "horiz
             ? "bg-white/10 text-cream"
             : "text-cream/60 hover:bg-white/5 hover:text-cream"
         );
-
-        if (!item.ready) {
-          return (
-            <span
-              key={item.href}
-              aria-disabled="true"
-              title="Coming in a later step"
-              className={cn(shared, "cursor-not-allowed opacity-55 hover:bg-transparent hover:text-cream/60")}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden />
-              <span className="whitespace-nowrap">{item.label}</span>
-              {!horizontal ? (
-                <span className="ml-auto text-[8.5px] uppercase tracking-[0.16em] text-cream/45">
-                  Soon
-                </span>
-              ) : null}
-            </span>
-          );
-        }
 
         return (
           <Link

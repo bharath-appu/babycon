@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,11 +10,129 @@ import { formatINR } from "@/lib/format";
 
 const FREE_SHIPPING = 999;
 
+type RazorpayPaymentResponse = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+
+type RazorpayFailureResponse = {
+  error?: {
+    description?: string;
+    reason?: string;
+  };
+};
+
+type RazorpayOptions = {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill: { name: string; email: string; contact: string };
+  theme: { color: string };
+  handler: (response: RazorpayPaymentResponse) => void;
+  modal: { ondismiss: () => void };
+};
+
+type RazorpayInstance = {
+  open: () => void;
+  on: (event: "payment.failed", handler: (response: RazorpayFailureResponse) => void) => void;
+};
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => RazorpayInstance;
+  }
+}
+
+type CheckoutResponse = {
+  orderId: string;
+  orderNumber: string;
+  total: number;
+  razorpayOrderId?: string;
+  razorpayKey?: string;
+  testMode: boolean;
+};
+
+type PaymentSession = {
+  orderId: string;
+  orderNumber: string;
+  total: number;
+  razorpayOrderId: string;
+  razorpayKey: string;
+};
+
+const RAZORPAY_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
+let razorpayScriptPromise: Promise<boolean> | null = null;
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  if (razorpayScriptPromise) return razorpayScriptPromise;
+
+  razorpayScriptPromise = new Promise<boolean>((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${RAZORPAY_SCRIPT}"]`);
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = RAZORPAY_SCRIPT;
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  }).then((loaded) => {
+    if (!loaded) razorpayScriptPromise = null;
+    return loaded;
+  });
+
+  return razorpayScriptPromise;
+}
+
+function parseCheckoutResponse(value: unknown): CheckoutResponse | null {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record.orderId !== "string" ||
+    typeof record.orderNumber !== "string" ||
+    typeof record.total !== "number" ||
+    !Number.isFinite(record.total)
+  ) {
+    return null;
+  }
+
+  return {
+    orderId: record.orderId,
+    orderNumber: record.orderNumber,
+    total: record.total,
+    razorpayOrderId: typeof record.razorpayOrderId === "string" ? record.razorpayOrderId : undefined,
+    razorpayKey: typeof record.razorpayKey === "string" ? record.razorpayKey : undefined,
+    testMode: record.testMode === true,
+  };
+}
+
+function errorMessage(value: unknown, fallback: string): string {
+  if (typeof value === "object" && value !== null) {
+    const record = value as Record<string, unknown>;
+    if (typeof record.error === "string" && record.error) return record.error;
+  }
+  return fallback;
+}
+
 export default function CheckoutPage() {
   const { items, subtotal, clear } = useCart();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [pendingPayment, setPendingPayment] = useState<PaymentSession | null>(null);
+  const handledRef = useRef(false);
   const [form, setForm] = useState({
     email: "",
     phone: "",
@@ -35,10 +153,97 @@ export default function CheckoutPage() {
     (e: React.ChangeEvent<HTMLInputElement>) =>
       setForm({ ...form, [k]: e.target.value });
 
+  async function verifyPayment(session: PaymentSession, response: RazorpayPaymentResponse) {
+    handledRef.current = true;
+    setPaying(true);
+    setError("");
+
+    try {
+      const res = await fetch("/api/razorpay/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          razorpay_order_id: response.razorpay_order_id,
+          razorpay_payment_id: response.razorpay_payment_id,
+          razorpay_signature: response.razorpay_signature,
+          orderId: session.orderId,
+        }),
+      });
+      const data: unknown = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(errorMessage(data, "We couldn't verify your payment."));
+
+      clear();
+      router.push(`/checkout/success?order=${encodeURIComponent(session.orderNumber)}&total=${session.total}`);
+    } catch (err) {
+      setPaying(false);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "We couldn't verify your payment. Please contact support with your order number.",
+      );
+    }
+  }
+
+  async function openRazorpay(session: PaymentSession) {
+    setError("");
+    setNotice("");
+    setPaying(true);
+    handledRef.current = false;
+
+    const loaded = await loadRazorpayScript();
+    const Razorpay = window.Razorpay;
+    if (!loaded || !Razorpay) {
+      setPaying(false);
+      setError("Could not load Razorpay Checkout. Please check your connection and try again.");
+      return;
+    }
+
+    const rzp = new Razorpay({
+      key: session.razorpayKey,
+      amount: Math.round(session.total * 100),
+      currency: "INR",
+      name: "Babycon",
+      description: `Order ${session.orderNumber}`,
+      order_id: session.razorpayOrderId,
+      prefill: { name: form.fullName, email: form.email, contact: form.phone },
+      theme: { color: "#22352a" },
+      handler: (response) => {
+        void verifyPayment(session, response);
+      },
+      modal: {
+        ondismiss: () => {
+          if (handledRef.current) return;
+          setPaying(false);
+          setNotice(
+            `Payment not completed. Order ${session.orderNumber} is still pending — use “Retry payment” to try again.`,
+          );
+        },
+      },
+    });
+
+    rzp.on("payment.failed", (response) => {
+      handledRef.current = true;
+      setPaying(false);
+      setError(
+        response.error?.description ??
+          "The payment failed. Your order is still pending — you can retry payment.",
+      );
+    });
+
+    rzp.open();
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+
+    if (pendingPayment) {
+      await openRazorpay(pendingPayment);
+      return;
+    }
+
     setLoading(true);
     setError("");
+    setNotice("");
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -53,12 +258,33 @@ export default function CheckoutPage() {
           })),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Checkout failed");
-      clear();
-      router.push(
-        `/checkout/success?order=${encodeURIComponent(data.orderNumber)}&total=${data.total}`,
-      );
+      const data: unknown = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(errorMessage(data, "Checkout failed"));
+
+      const checkout = parseCheckoutResponse(data);
+      if (!checkout) throw new Error("Unexpected response from checkout. Please try again.");
+
+      // No Razorpay keys configured: preserve the original test-mode flow.
+      if (checkout.testMode || !checkout.razorpayOrderId) {
+        clear();
+        router.push(`/checkout/success?order=${encodeURIComponent(checkout.orderNumber)}&total=${checkout.total}`);
+        return;
+      }
+
+      if (!checkout.razorpayKey) {
+        setError("Payment is not configured correctly. Please contact support.");
+        return;
+      }
+
+      const session: PaymentSession = {
+        orderId: checkout.orderId,
+        orderNumber: checkout.orderNumber,
+        total: checkout.total,
+        razorpayOrderId: checkout.razorpayOrderId,
+        razorpayKey: checkout.razorpayKey,
+      };
+      setPendingPayment(session);
+      await openRazorpay(session);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed");
     } finally {
@@ -90,6 +316,9 @@ export default function CheckoutPage() {
         <div>
           <p className="eyebrow text-coral">Secure checkout</p>
           <h1 className="display mt-2 text-[36px] text-ink sm:text-[46px]">Almost there</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Secure checkout. Payments are processed by Razorpay.
+          </p>
         </div>
         <Link
           href="/shop"
@@ -104,6 +333,17 @@ export default function CheckoutPage() {
           {error && (
             <div className="rounded-2xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               {error}
+            </div>
+          )}
+          {notice && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              {notice}
+            </div>
+          )}
+          {pendingPayment && (
+            <div className="rounded-2xl border border-line bg-white px-4 py-3 text-sm text-muted-foreground">
+              Order <span className="font-medium text-ink">{pendingPayment.orderNumber}</span> is awaiting payment of{" "}
+              <span className="font-medium text-ink">{formatINR(pendingPayment.total)}</span>.
             </div>
           )}
 
@@ -172,10 +412,9 @@ export default function CheckoutPage() {
                 <ShieldCheck className="size-4 text-forest" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-ink">Test mode · no real payment</p>
+                <p className="text-sm font-semibold text-ink">Secure payment via Razorpay</p>
                 <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">
-                  This demo places a test order without charging a card. Razorpay integration is the
-                  next production step.
+                  Test mode — no real money is captured. Use Razorpay test credentials at checkout.
                 </p>
               </div>
             </div>
@@ -183,21 +422,25 @@ export default function CheckoutPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || paying}
             className="btn-primary w-full"
           >
-            {loading ? (
-              "Placing test order…"
+            {paying ? (
+              "Waiting for payment…"
+            ) : loading ? (
+              "Starting checkout…"
+            ) : pendingPayment ? (
+              <>Retry payment · {formatINR(total)}</>
             ) : (
               <>
-                <LockKeyhole className="size-4" /> Place test order · {formatINR(total)}
+                <LockKeyhole className="size-4" /> Place order &amp; pay · {formatINR(total)}
               </>
             )}
           </button>
 
           <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
             <ShieldCheck className="size-3.5 text-forest" />
-            Your details stay on this device. No real payment is collected.
+            Payments are processed by Razorpay. Test mode — no real money is collected.
           </p>
         </form>
 
