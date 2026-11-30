@@ -13,16 +13,16 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { parseDateTimeLocalValue } from "@/components/admin/datetime";
 
-const STAFF_ROLES = new Set(["ADMIN", "MANAGER", "VIEWER"]);
+const EDITOR_ROLES = new Set(["ADMIN", "MANAGER"]);
 
-async function requireStaff() {
+async function requireEditor() {
   const session = await auth();
 
   if (!session?.user) {
     throw new Error("Unauthorized");
   }
 
-  if (!STAFF_ROLES.has(session.user.role)) {
+  if (!EDITOR_ROLES.has(session.user.role)) {
     throw new Error("Forbidden");
   }
 
@@ -143,7 +143,7 @@ function revalidateContent() {
 // ─────────────────────────────────────────────────────────────
 
 export async function updateProductAction(formData: FormData) {
-  const session = await requireStaff();
+  const session = await requireEditor();
 
   const id = readText(formData, "id");
   const fallback = id ? `/admin/products/${id}` : "/admin/products";
@@ -228,7 +228,7 @@ export async function updateProductAction(formData: FormData) {
 }
 
 export async function toggleProductActiveAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) return;
@@ -248,7 +248,7 @@ export async function toggleProductActiveAction(formData: FormData) {
 }
 
 export async function toggleProductFeaturedAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) return;
@@ -272,7 +272,7 @@ export async function toggleProductFeaturedAction(formData: FormData) {
 // ─────────────────────────────────────────────────────────────
 
 export async function updateOrderStatusAction(formData: FormData) {
-  const session = await requireStaff();
+  const session = await requireEditor();
 
   const id = readText(formData, "id");
   const fallback = id ? `/admin/orders/${id}` : "/admin/orders";
@@ -340,7 +340,7 @@ export async function updateOrderStatusAction(formData: FormData) {
 }
 
 export async function updatePaymentStatusAction(formData: FormData) {
-  const session = await requireStaff();
+  const session = await requireEditor();
 
   const id = readText(formData, "id");
   const fallback = id ? `/admin/orders/${id}` : "/admin/orders";
@@ -387,7 +387,7 @@ export async function updatePaymentStatusAction(formData: FormData) {
 }
 
 export async function updateOrderTrackingAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   const fallback = id ? `/admin/orders/${id}` : "/admin/orders";
@@ -418,7 +418,7 @@ export async function updateOrderTrackingAction(formData: FormData) {
 }
 
 export async function updateOrderNotesAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   const fallback = id ? `/admin/orders/${id}` : "/admin/orders";
@@ -447,7 +447,7 @@ export async function updateOrderNotesAction(formData: FormData) {
 // ─────────────────────────────────────────────────────────────
 
 export async function adjustInventoryAction(formData: FormData) {
-  const session = await requireStaff();
+  const session = await requireEditor();
 
   const productId = readText(formData, "productId");
   const mode = readText(formData, "mode");
@@ -519,7 +519,7 @@ export async function adjustInventoryAction(formData: FormData) {
 // ─────────────────────────────────────────────────────────────
 
 export async function updateCollectionAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) fail("/admin/collections", "Missing collection id.");
@@ -559,7 +559,7 @@ export async function updateCollectionAction(formData: FormData) {
 // ─────────────────────────────────────────────────────────────
 
 export async function updateBannerAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) fail("/admin/content", "Missing banner id.");
@@ -598,7 +598,7 @@ export async function updateBannerAction(formData: FormData) {
 }
 
 export async function toggleBannerAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) return;
@@ -618,7 +618,7 @@ export async function toggleBannerAction(formData: FormData) {
 }
 
 export async function updateHomepageSectionAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) fail("/admin/content", "Missing homepage section id.");
@@ -649,7 +649,7 @@ export async function updateHomepageSectionAction(formData: FormData) {
 }
 
 export async function toggleHomepageSectionAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) return;
@@ -669,7 +669,7 @@ export async function toggleHomepageSectionAction(formData: FormData) {
 }
 
 export async function toggleFaqAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) return;
@@ -750,7 +750,7 @@ function couponDataFromForm(formData: FormData, fallback: string) {
 }
 
 export async function createCouponAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const data = couponDataFromForm(formData, "/admin/coupons");
 
@@ -771,7 +771,7 @@ export async function createCouponAction(formData: FormData) {
 }
 
 export async function updateCouponAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) fail("/admin/coupons", "Missing coupon id.");
@@ -801,7 +801,7 @@ export async function updateCouponAction(formData: FormData) {
 }
 
 export async function toggleCouponAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   if (!id) return;
@@ -825,7 +825,7 @@ export async function toggleCouponAction(formData: FormData) {
 // ─────────────────────────────────────────────────────────────
 
 export async function updateSiteSettingAction(formData: FormData) {
-  await requireStaff();
+  await requireEditor();
 
   const id = readText(formData, "id");
   const raw = String(formData.get("value") ?? "");
