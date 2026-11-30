@@ -5,12 +5,14 @@ import { api } from "../lib/api";
 import type { Collection as CollectionType, ProductList } from "../types";
 import { ProductCard } from "../components/ProductCard";
 import { VideoBackdrop } from "../components/VideoBackdrop";
+import { useCatalogVersion } from "../lib/catalog-store";
 
 export function Collection() {
   const { slug = "" } = useParams();
   const [collection, setCollection] = useState<CollectionType | null>(null);
   const [data, setData] = useState<ProductList | null>(null);
   const [missing, setMissing] = useState(false);
+  const catalogVersion = useCatalogVersion();
 
   useEffect(() => {
     setMissing(false);
@@ -22,7 +24,7 @@ export function Collection() {
     api<ProductList>(`/api/products?collection=${slug}&limit=48`)
       .then(setData)
       .catch(() => undefined);
-  }, [slug]);
+  }, [slug, catalogVersion]);
 
   if (missing) {
     return (

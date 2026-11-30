@@ -1,0 +1,357 @@
+import { useSyncExternalStore } from "react";
+import rawCatalog from "../../data/catalog.json";
+import type { Banner, Category, Collection, ContactInfo, Faq, Testimonial } from "../types";
+
+export type CatalogProduct = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  shortDescription: string | null;
+  price: number;
+  compareAtPrice: number | null;
+  sku: string;
+  stock: number;
+  category: { id: string; name: string; slug: string };
+  collections: { name: string; slug: string }[];
+  images: { url: string; altText: string }[];
+  sizes: string[];
+  colors: string[];
+  fabric: string | null;
+  care: string | null;
+  badges: string[];
+  tags: string[];
+  relatedSlugs?: string[];
+  isFeatured: boolean;
+  rating: number;
+  reviewCount: number;
+  soldCount: number;
+  createdAt: string;
+  reviews: {
+    id: string;
+    authorName: string;
+    rating: number;
+    title: string | null;
+    body: string;
+    createdAt: string;
+  }[];
+};
+
+export type TrashKind =
+  | "product"
+  | "category"
+  | "collection"
+  | "banner"
+  | "testimonial"
+  | "faq"
+  | "media";
+
+export type TrashItem = {
+  id: string;
+  kind: TrashKind;
+  label: string;
+  deletedAt: string;
+  data: unknown;
+};
+
+export type CatalogData = {
+  products: CatalogProduct[];
+  categories: Category[];
+  collections: Collection[];
+  banners: Banner[];
+  testimonials: Testimonial[];
+  faqs: Faq[];
+  heroVideo: string;
+  heroPoster: string;
+  ageImages: string[];
+  contact: ContactInfo;
+  trash: TrashItem[];
+};
+
+export function newTrashItem(kind: TrashKind, label: string, data: unknown): TrashItem {
+  return {
+    id: `trash_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    kind,
+    label: label || `Untitled ${kind}`,
+    deletedAt: new Date().toISOString(),
+    data: clone(data),
+  };
+}
+
+type MediaRecord = {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  blob: Blob;
+  createdAt: string;
+};
+
+const CATALOG_KEY = "babycon.catalog";
+const VERSION_KEY = "babycon.catalog.version";
+const DB_NAME = "babycon-media";
+const STORE_NAME = "files";
+
+const baseCatalog = rawCatalog as unknown as Omit<CatalogData, "heroVideo" | "heroPoster" | "ageImages">;
+
+const defaultAgeImages = [
+  "/images/ages/south-nb-3m.jpg",
+  "/images/ages/south-3-6m.jpg",
+  "/images/ages/south-6-12m.jpg",
+  "/images/ages/south-1-2y.jpg",
+  "/images/ages/south-2-3y.jpg",
+];
+
+export const defaultContact: ContactInfo = {
+  email: "babycon.clothing@gmail.com",
+  phone: "+91 95979 58497",
+  address: "Erode, Tamil Nadu, India – 638311",
+  whatsapp:
+    "https://wa.me/919597958497?text=Hi%20Babycon%2C%20I%27d%20like%20to%20know%20more%20about%20your%20baby%20clothing.",
+  instagram: "https://instagram.com",
+  facebook: "https://facebook.com",
+  youtube: "https://youtube.com",
+};
+
+function baseData(): CatalogData {
+  return {
+    products: baseCatalog.products,
+    categories: baseCatalog.categories.map((item) => ({
+      ...item,
+      description: item.description ?? null,
+      image: item.image ?? null,
+      sortOrder: item.sortOrder ?? 0,
+    })),
+    collections: baseCatalog.collections.map((item) => ({
+      ...item,
+      eyebrow: item.eyebrow ?? null,
+      description: item.description ?? null,
+      image: item.image ?? null,
+      sortOrder: item.sortOrder ?? 0,
+      isFeatured: item.isFeatured ?? false,
+    })),
+    banners: baseCatalog.banners,
+    testimonials: baseCatalog.testimonials,
+    faqs: baseCatalog.faqs,
+    heroVideo: "/videos/hero.mp4",
+    heroPoster: "/images/banners/hero-1.jpg",
+    ageImages: defaultAgeImages,
+    contact: { ...defaultContact },
+    trash: [],
+  };
+}
+
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function readRaw(): CatalogData {
+  try {
+    const raw = localStorage.getItem(CATALOG_KEY);
+    if (!raw) return baseData();
+    const parsed = JSON.parse(raw) as Partial<CatalogData>;
+    const defaults = baseData();
+    return {
+      ...defaults,
+      ...parsed,
+      heroVideo: parsed.heroVideo ?? defaults.heroVideo,
+      heroPoster: parsed.heroPoster ?? defaults.heroPoster,
+      ageImages: parsed.ageImages?.length ? parsed.ageImages : defaults.ageImages,
+      contact: { ...defaults.contact, ...(parsed.contact ?? {}) },
+      trash: Array.isArray(parsed.trash) ? parsed.trash : [],
+    };
+  } catch {
+    return baseData();
+  }
+}
+
+function mapStrings(value: unknown, mapper: (text: string) => string): unknown {
+  if (typeof value === "string") return mapper(value);
+  if (Array.isArray(value)) return value.map((item) => mapStrings(item, mapper));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, mapStrings(item, mapper)]),
+    );
+  }
+  return value;
+}
+
+let cacheRaw = "";
+let cacheData: CatalogData | null = null;
+const urlByRef = new Map<string, string>();
+const refByUrl = new Map<string, string>();
+
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
+        request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function dbGet(id: string): Promise<MediaRecord | undefined> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const request = tx.objectStore(STORE_NAME).get(id);
+    request.onsuccess = () => resolve(request.result as MediaRecord | undefined);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function dbPut(record: MediaRecord): Promise<void> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function dbList(): Promise<Omit<MediaRecord, "blob">[]> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const request = tx.objectStore(STORE_NAME).getAll();
+    request.onsuccess = () =>
+      resolve(
+        (request.result as MediaRecord[]).map(({ blob: _blob, ...meta }) => meta),
+      );
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function dbDelete(id: string): Promise<void> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function dbClear(): Promise<void> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function revoke(ref: string) {
+  const url = urlByRef.get(ref);
+  if (url) {
+    URL.revokeObjectURL(url);
+    urlByRef.delete(ref);
+    refByUrl.delete(url);
+  }
+}
+
+async function hydrate(data: CatalogData): Promise<CatalogData> {
+  const refs = new Set<string>();
+  JSON.stringify(data, (_key, value) => {
+    if (typeof value === "string" && value.startsWith("media:")) refs.add(value);
+    return value;
+  });
+  await Promise.all(
+    [...refs].map(async (ref) => {
+      if (urlByRef.has(ref)) return;
+      const blob = await dbGet(ref.slice(6));
+      if (!blob) return;
+      const url = URL.createObjectURL(blob.blob);
+      urlByRef.set(ref, url);
+      refByUrl.set(url, ref);
+    }),
+  );
+  return mapStrings(clone(data), (text) => urlByRef.get(text) ?? text) as CatalogData;
+}
+
+export async function loadCatalog(): Promise<CatalogData> {
+  const raw = readRaw();
+  const serialized = JSON.stringify(raw);
+  if (cacheData && cacheRaw === serialized) return cacheData;
+  const data = await hydrate(raw);
+  cacheRaw = serialized;
+  cacheData = data;
+  return data;
+}
+
+function emit() {
+  const version = Number(localStorage.getItem(VERSION_KEY) ?? 0) + 1;
+  localStorage.setItem(VERSION_KEY, String(version));
+  window.dispatchEvent(new Event("babycon:catalog"));
+}
+
+export function saveCatalog(data: CatalogData) {
+  const persistable = mapStrings(clone(data), (text) => refByUrl.get(text) ?? text);
+  localStorage.setItem(CATALOG_KEY, JSON.stringify(persistable));
+  cacheRaw = "";
+  cacheData = null;
+  emit();
+}
+
+export async function resetCatalog() {
+  localStorage.removeItem(CATALOG_KEY);
+  for (const ref of [...urlByRef.keys()]) revoke(ref);
+  await dbClear();
+  cacheRaw = "";
+  cacheData = null;
+  emit();
+}
+
+function subscribe(listener: () => void) {
+  const onCustom = () => listener();
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === CATALOG_KEY || event.key === VERSION_KEY || event.key === null) listener();
+  };
+  window.addEventListener("babycon:catalog", onCustom);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener("babycon:catalog", onCustom);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getVersion() {
+  return Number(localStorage.getItem(VERSION_KEY) ?? 0);
+}
+
+export function useCatalogVersion() {
+  return useSyncExternalStore(subscribe, getVersion, () => 0);
+}
+
+export async function uploadMedia(file: File): Promise<string> {
+  const id = `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  await dbPut({
+    id,
+    name: file.name,
+    type: file.type,
+    size: file.size,
+    blob: file,
+    createdAt: new Date().toISOString(),
+  });
+  return `media:${id}`;
+}
+
+export async function listMedia() {
+  return dbList();
+}
+
+export async function removeMedia(ref: string) {
+  await dbDelete(ref.slice(6));
+  revoke(ref);
+  emit();
+}
+
+export function isMediaRef(value: string | null | undefined) {
+  return Boolean(value?.startsWith("media:"));
+}

@@ -12,6 +12,7 @@ import { Login } from "./pages/Login";
 import { Account } from "./pages/Account";
 import { Wishlist } from "./pages/Wishlist";
 import { Search } from "./pages/Search";
+import { Admin } from "./pages/Admin";
 
 function NotFound() {
   return (
@@ -30,6 +31,7 @@ export function App() {
     <BrowserRouter>
       <ShopProvider>
         <Routes>
+          <Route path="admin" element={<Admin />} />
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="shop" element={<Shop />} />

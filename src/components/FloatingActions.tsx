@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
+import { api } from "../lib/api";
+import { useCatalogVersion } from "../lib/catalog-store";
+import type { ContactInfo } from "../types";
 
-const WHATSAPP_URL =
-  "https://wa.me/919597958497?text=Hi%20Babycon%2C%20I%27d%20like%20to%20know%20more%20about%20your%20baby%20clothing.";
+const defaultContact: ContactInfo = {
+  email: "babycon.clothing@gmail.com",
+  phone: "+91 95979 58497",
+  address: "Erode, Tamil Nadu, India – 638311",
+  whatsapp:
+    "https://wa.me/919597958497?text=Hi%20Babycon%2C%20I%27d%20like%20to%20know%20more%20about%20your%20baby%20clothing.",
+  instagram: "https://instagram.com",
+  facebook: "https://facebook.com",
+  youtube: "https://youtube.com",
+};
 
 export function FloatingActions() {
   const [showTop, setShowTop] = useState(false);
+  const [whatsapp, setWhatsapp] = useState(defaultContact.whatsapp);
+  const catalogVersion = useCatalogVersion();
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 300);
@@ -14,8 +27,17 @@ export function FloatingActions() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    api<ContactInfo>("/api/contact")
+      .then((info) => {
+        const url = info?.whatsapp;
+        setWhatsapp(typeof url === "string" && url.trim() ? url : defaultContact.whatsapp);
+      })
+      .catch(() => setWhatsapp(defaultContact.whatsapp));
+  }, [catalogVersion]);
+
   return (
-    <div className="fixed bottom-24 right-4 z-50 flex flex-col items-center gap-3 sm:bottom-8 sm:right-6">
+    <div className="fixed bottom-6 right-4 z-50 flex flex-col items-center gap-3 sm:bottom-8 sm:right-6">
       {showTop && (
         <button
           type="button"
@@ -28,7 +50,7 @@ export function FloatingActions() {
       )}
 
       <a
-        href={WHATSAPP_URL}
+        href={whatsapp}
         target="_blank"
         rel="noreferrer"
         aria-label="Chat with us on WhatsApp"

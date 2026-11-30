@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Sparkles } from "lucide-react";
-import { authClient, ADMIN_CREDENTIALS } from "../lib/auth-client";
+import { authClient, currentUser, ADMIN_CREDENTIALS } from "../lib/auth-client";
 import { VideoBackdrop } from "../components/VideoBackdrop";
 import { assetUrl } from "../lib/assets";
 
@@ -38,7 +38,7 @@ export function Login() {
         setError(result.error.message ?? "Could not sign in.");
         return;
       }
-      navigate("/account");
+      navigate(currentUser()?.role === "admin" ? "/admin" : "/account");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not sign in.");
     } finally {

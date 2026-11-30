@@ -15,6 +15,7 @@ import { assetUrl } from "../lib/assets";
 import { useShop } from "../store/shop";
 import type { ProductDetail } from "../types";
 import { ProductCard } from "../components/ProductCard";
+import { useCatalogVersion } from "../lib/catalog-store";
 
 export function Product() {
   const { slug = "" } = useParams();
@@ -25,6 +26,7 @@ export function Product() {
   const [color, setColor] = useState("");
   const [qty, setQty] = useState(1);
   const [active, setActive] = useState(0);
+  const catalogVersion = useCatalogVersion();
 
   useEffect(() => {
     setProduct(null);
@@ -37,7 +39,7 @@ export function Product() {
         setColor(data.colors[0] ?? "");
       })
       .catch(() => setError(true));
-  }, [slug]);
+  }, [slug, catalogVersion]);
 
   const off = useMemo(
     () => (product ? discount(product.price, product.compareAtPrice) : null),
@@ -88,12 +90,12 @@ export function Product() {
 
       <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-blush">
+          <div className="image-frame aspect-[4/5] shadow-[0_30px_70px_-50px_rgba(89,37,58,0.6)]">
             {image ? (
               <img src={assetUrl(image.url)} alt={image.altText || product.name} className="size-full object-cover" />
             ) : null}
             {off ? (
-              <span className="absolute left-3 top-3 rounded-full bg-berry px-3 py-1 text-[10px] font-bold text-white">
+              <span className="absolute left-4 top-4 z-[2] rounded-full bg-berry px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-lg">
                 {off}% off
               </span>
             ) : null}
@@ -104,18 +106,18 @@ export function Product() {
                 <button
                   key={item.url}
                   onClick={() => setActive(index)}
-                  className={`size-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
-                    index === active ? "border-berry" : "border-transparent opacity-70 hover:opacity-100"
+                  className={`size-16 shrink-0 overflow-hidden rounded-2xl border-2 transition ${
+                    index === active ? "border-berry shadow-md" : "border-transparent opacity-70 hover:opacity-100"
                   }`}
                 >
-                  <img src={item.url} alt="" className="size-full object-cover" />
+                  <img src={assetUrl(item.url)} alt="" className="size-full object-cover" />
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        <div>
+        <div className="surface p-5 sm:p-7">
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cerulean">
             {product.category.name}
           </p>

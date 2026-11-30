@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import type { Category, Collection, ProductList } from "../types";
 import { ProductCard } from "../components/ProductCard";
 import { VideoBackdrop } from "../components/VideoBackdrop";
+import { useCatalogVersion } from "../lib/catalog-store";
 
 const sorts = [
   { value: "", label: "Featured" },
@@ -27,6 +28,7 @@ export function Shop() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
+  const catalogVersion = useCatalogVersion();
 
   const q = params.get("q") ?? "";
   const category = params.get("category") ?? "";
@@ -54,7 +56,7 @@ export function Shop() {
     api<ProductList>(`/api/products?${query}`)
       .then(setData)
       .finally(() => setLoading(false));
-  }, [q, category, collection, sort, min, max, page]);
+  }, [q, category, collection, sort, min, max, page, catalogVersion]);
 
   const patch = (next: Record<string, string>) => {
     const query = new URLSearchParams(params);

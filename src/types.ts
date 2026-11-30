@@ -79,6 +79,16 @@ export type Testimonial = {
 
 export type Faq = { id: string; question: string; answer: string; category: string | null };
 
+export type ContactInfo = {
+  email: string;
+  phone: string;
+  address: string;
+  whatsapp: string;
+  instagram: string;
+  facebook: string;
+  youtube: string;
+};
+
 export type HomeData = {
   categories: Category[];
   collections: Collection[];

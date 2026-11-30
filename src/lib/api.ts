@@ -1,60 +1,18 @@
-import rawCatalog from "../../data/catalog.json";
 import type {
   Banner,
   Category,
   Collection,
-  Faq,
   HomeData,
   ProductCard,
   ProductDetail,
   ProductList,
   Review,
   Testimonial,
+  Faq,
+  ContactInfo,
 } from "../types";
+import { loadCatalog, type CatalogData, type CatalogProduct } from "./catalog-store";
 import { currentUser } from "./auth-client";
-
-type CatalogProduct = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  shortDescription: string | null;
-  price: number;
-  compareAtPrice: number | null;
-  sku: string;
-  stock: number;
-  category: { id: string; name: string; slug: string };
-  collections: { name: string; slug: string }[];
-  images: { url: string; altText: string }[];
-  sizes: string[];
-  colors: string[];
-  fabric: string | null;
-  care: string | null;
-  badges: string[];
-  tags: string[];
-  isFeatured: boolean;
-  rating: number;
-  reviewCount: number;
-  soldCount: number;
-  createdAt: string;
-  reviews: Review[];
-};
-
-type Catalog = {
-  products: CatalogProduct[];
-  categories: (Omit<Category, "description" | "image"> & {
-    description?: string | null;
-    image?: string | null;
-  })[];
-  collections: (Omit<Collection, "eyebrow" | "description" | "image"> & {
-    eyebrow?: string | null;
-    description?: string | null;
-    image?: string | null;
-  })[];
-  banners: Banner[];
-  testimonials: Testimonial[];
-  faqs: Faq[];
-};
 
 type LocalOrder = {
   id: string;
@@ -68,49 +26,6 @@ type LocalOrder = {
   paymentMethod: string;
   createdAt: string;
 };
-
-const catalog = rawCatalog as unknown as Catalog;
-const products = catalog.products;
-const categories: Category[] = catalog.categories.map((item) => ({
-  ...item,
-  description: item.description ?? null,
-  image: item.image ?? null,
-  sortOrder: item.sortOrder ?? 0,
-}));
-const collections: Collection[] = catalog.collections.map((item) => ({
-  ...item,
-  eyebrow: item.eyebrow ?? null,
-  description: item.description ?? null,
-  image: item.image ?? null,
-  sortOrder: item.sortOrder ?? 0,
-  isFeatured: item.isFeatured ?? false,
-}));
-
-const bySold = (a: CatalogProduct, b: CatalogProduct) => b.soldCount - a.soldCount;
-const byNewest = (a: CatalogProduct, b: CatalogProduct) =>
-  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-
-function toCard(product: CatalogProduct): ProductCard {
-  return {
-    id: product.id,
-    name: product.name,
-    slug: product.slug,
-    price: product.price,
-    compareAtPrice: product.compareAtPrice ?? null,
-    shortDescription: product.shortDescription ?? null,
-    stock: product.stock,
-    sizes: product.sizes ?? [],
-    colors: product.colors ?? [],
-    badges: product.badges ?? [],
-    rating: product.rating,
-    reviewCount: product.reviewCount,
-    isFeatured: product.isFeatured,
-    soldCount: product.soldCount,
-    createdAt: product.createdAt,
-    category: { name: product.category.name, slug: product.category.slug },
-    images: product.images ?? [],
-  };
-}
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -143,7 +58,33 @@ async function bodyOf<T>(init?: RequestInit): Promise<T> {
   return JSON.parse(body) as T;
 }
 
-function listProducts(params: URLSearchParams): ProductList {
+const bySold = (a: CatalogProduct, b: CatalogProduct) => b.soldCount - a.soldCount;
+const byNewest = (a: CatalogProduct, b: CatalogProduct) =>
+  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+
+function toCard(product: CatalogProduct): ProductCard {
+  return {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    price: product.price,
+    compareAtPrice: product.compareAtPrice ?? null,
+    shortDescription: product.shortDescription ?? null,
+    stock: product.stock,
+    sizes: product.sizes ?? [],
+    colors: product.colors ?? [],
+    badges: product.badges ?? [],
+    rating: product.rating,
+    reviewCount: product.reviewCount,
+    isFeatured: product.isFeatured,
+    soldCount: product.soldCount,
+    createdAt: product.createdAt,
+    category: { name: product.category.name, slug: product.category.slug },
+    images: product.images ?? [],
+  };
+}
+
+function listProducts(catalog: CatalogData, params: URLSearchParams): ProductList {
   const q = params.get("q")?.trim().toLowerCase() ?? "";
   const category = params.get("category") ?? "";
   const collection = params.get("collection") ?? "";
@@ -153,7 +94,7 @@ function listProducts(params: URLSearchParams): ProductList {
   const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
   const limit = Math.min(48, Math.max(1, Number(params.get("limit") ?? 24) || 24));
 
-  let matches = products.filter((product) => {
+  let matches = catalog.products.filter((product) => {
     if (q) {
       const haystack = [
         product.name,
@@ -188,8 +129,8 @@ function listProducts(params: URLSearchParams): ProductList {
   };
 }
 
-function productDetail(slug: string): ProductDetail {
-  const product = products.find((item) => item.slug === slug);
+function productDetail(catalog: CatalogData, slug: string): ProductDetail {
+  const product = catalog.products.find((item) => item.slug === slug);
   if (!product) fail("Not found");
   return {
     ...toCard(product),
@@ -200,24 +141,28 @@ function productDetail(slug: string): ProductDetail {
     collections: product.collections,
     reviews: [...product.reviews].sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    ),
-    related: products
-      .filter((item) => item.category.slug === product.category.slug && item.id !== product.id)
-      .sort(bySold)
-      .slice(0, 4)
-      .map(toCard),
+    ) as Review[],
+    related: (() => {
+      const selected = (product.relatedSlugs ?? [])
+        .map((slug) => catalog.products.find((item) => item.slug === slug && item.id !== product.id))
+        .filter((item): item is CatalogProduct => Boolean(item));
+      const fallback = catalog.products
+        .filter((item) => item.category.slug === product.category.slug && item.id !== product.id)
+        .sort(bySold);
+      return (selected.length ? selected : fallback).slice(0, 4).map(toCard);
+    })(),
   };
 }
 
-function homeData(): HomeData {
+function homeData(catalog: CatalogData): HomeData {
   return {
-    categories,
-    collections,
-    featured: products.filter((item) => item.isFeatured).sort(bySold).slice(0, 8).map(toCard),
-    topSelling: [...products].sort(bySold).slice(0, 6).map(toCard),
-    banners: catalog.banners,
-    testimonials: catalog.testimonials,
-    faqs: catalog.faqs,
+    categories: catalog.categories as Category[],
+    collections: catalog.collections as Collection[],
+    featured: catalog.products.filter((item) => item.isFeatured).sort(bySold).slice(0, 8).map(toCard),
+    topSelling: [...catalog.products].sort(bySold).slice(0, 6).map(toCard),
+    banners: catalog.banners as Banner[],
+    testimonials: catalog.testimonials as Testimonial[],
+    faqs: catalog.faqs as Faq[],
   };
 }
 
@@ -226,8 +171,8 @@ function orders(): LocalOrder[] {
 }
 
 /**
- * Frontend-only API shim. The storefront is a static template: catalog and
- * account data live in local storage, with no server or database required.
+ * Frontend-only API shim. Catalog data can be edited from the admin panel and
+ * is stored in the browser; no server or database is required.
  */
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const [pathname, search = ""] = path.split("?");
@@ -235,16 +180,18 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const method = (init?.method ?? "GET").toUpperCase();
 
   if (method === "GET") {
-    if (pathname === "/api/home") return homeData() as T;
-    if (pathname === "/api/categories") return categories as T;
-    if (pathname === "/api/collections") return collections as T;
-    if (pathname === "/api/products") return listProducts(params) as T;
+    const catalog = await loadCatalog();
+    if (pathname === "/api/home") return homeData(catalog) as T;
+    if (pathname === "/api/categories") return catalog.categories as T;
+    if (pathname === "/api/collections") return catalog.collections as T;
+    if (pathname === "/api/contact") return catalog.contact as ContactInfo as T;
+    if (pathname === "/api/products") return listProducts(catalog, params) as T;
     if (pathname.startsWith("/api/products/")) {
-      return productDetail(decodeURIComponent(pathname.slice("/api/products/".length))) as T;
+      return productDetail(catalog, decodeURIComponent(pathname.slice("/api/products/".length))) as T;
     }
     if (pathname.startsWith("/api/collections/")) {
       const slug = decodeURIComponent(pathname.slice("/api/collections/".length));
-      const collection = collections.find((item) => item.slug === slug);
+      const collection = catalog.collections.find((item) => item.slug === slug);
       if (!collection) fail("Not found");
       return collection as T;
     }
@@ -276,13 +223,14 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       } as T;
     }
     if (pathname === "/api/orders") {
+      const catalog = await loadCatalog();
       const payload = await bodyOf<{
         customer: { email: string };
         items: { productId: string; quantity: number }[];
         paymentMethod?: string;
       }>(init);
       const lines = (payload.items ?? [])
-        .map((item) => ({ item, product: products.find((product) => product.id === item.productId) }))
+        .map((item) => ({ item, product: catalog.products.find((product) => product.id === item.productId) }))
         .filter((line): line is { item: { productId: string; quantity: number }; product: CatalogProduct } =>
           Boolean(line.product),
         );
