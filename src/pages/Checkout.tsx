@@ -20,7 +20,7 @@ const fields = [
   { name: "phone", label: "Phone", placeholder: "98765 43210", required: true },
   { name: "address1", label: "Address", placeholder: "House / street", required: true },
   { name: "address2", label: "Apartment, landmark", placeholder: "Optional" },
-  { name: "city", label: "City", placeholder: "Tirunelveli", required: true },
+  { name: "city", label: "City", placeholder: "Erode", required: true },
   { name: "state", label: "State", placeholder: "Tamil Nadu", required: true },
   { name: "pincode", label: "PIN code", placeholder: "627601", required: true },
 ] as const;

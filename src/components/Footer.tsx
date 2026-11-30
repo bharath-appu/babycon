@@ -32,7 +32,7 @@ export function Footer() {
             <a href="https://instagram.com" target="_blank" rel="noreferrer" className="flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Instagram">
               <AtSign className="size-4" />
             </a>
-            <a href="mailto:hello@babycon.in" className="flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Email">
+            <a href="mailto:babycon.clothing@gmail.com" className="flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Email">
               <Mail className="size-4" />
             </a>
           </div>
@@ -69,15 +69,17 @@ export function Footer() {
           <ul className="mt-4 space-y-3 text-sm">
             <li className="flex gap-2">
               <MapPin className="mt-0.5 size-4 shrink-0 text-rose" />
-              Tirunelveli, Tamil Nadu, India – 627601
+              Erode, Tamil Nadu, India – 638311
             </li>
             <li className="flex gap-2">
               <Phone className="mt-0.5 size-4 shrink-0 text-rose" />
-              Mon–Sat, 9.30 am – 5.30 pm IST
+              <a href="tel:+919597958497" className="hover:text-white">+91 95979 58497</a>
             </li>
             <li className="flex gap-2">
               <Mail className="mt-0.5 size-4 shrink-0 text-rose" />
-              hello@babycon.in
+              <a href="mailto:babycon.clothing@gmail.com" className="hover:text-white">
+                babycon.clothing@gmail.com
+              </a>
             </li>
           </ul>
         </div>
