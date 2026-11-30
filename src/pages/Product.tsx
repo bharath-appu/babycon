@@ -1,0 +1,323 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  BadgeCheck,
+  ChevronDown,
+  Heart,
+  Minus,
+  Plus,
+  ShieldCheck,
+  Star,
+  Truck,
+} from "lucide-react";
+import { api, discount, money } from "../lib/api";
+import { assetUrl } from "../lib/assets";
+import { useShop } from "../store/shop";
+import type { ProductDetail } from "../types";
+import { ProductCard } from "../components/ProductCard";
+
+export function Product() {
+  const { slug = "" } = useParams();
+  const { add, toggleWish, inWish } = useShop();
+  const [product, setProduct] = useState<ProductDetail | null>(null);
+  const [error, setError] = useState(false);
+  const [size, setSize] = useState("");
+  const [color, setColor] = useState("");
+  const [qty, setQty] = useState(1);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    setProduct(null);
+    setError(false);
+    setActive(0);
+    api<ProductDetail>(`/api/products/${slug}`)
+      .then((data) => {
+        setProduct(data);
+        setSize(data.sizes[0] ?? "");
+        setColor(data.colors[0] ?? "");
+      })
+      .catch(() => setError(true));
+  }, [slug]);
+
+  const off = useMemo(
+    () => (product ? discount(product.price, product.compareAtPrice) : null),
+    [product],
+  );
+
+  if (error) {
+    return (
+      <div className="container-x py-20 text-center">
+        <p className="font-display text-3xl text-plum">We couldn't find that piece</p>
+        <Link to="/shop" className="btn btn-primary mt-5">
+          Back to the shop
+        </Link>
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="container-x grid gap-8 py-10 lg:grid-cols-2">
+        <div className="aspect-[4/5] animate-pulse rounded-3xl bg-blush" />
+        <div className="space-y-3">
+          <div className="h-4 w-24 animate-pulse rounded bg-blush" />
+          <div className="h-10 w-3/4 animate-pulse rounded bg-blush" />
+          <div className="h-5 w-32 animate-pulse rounded bg-blush" />
+          <div className="h-28 animate-pulse rounded bg-blush" />
+        </div>
+      </div>
+    );
+  }
+
+  const wished = inWish(product.id);
+  const image = product.images[active] ?? product.images[0];
+
+  return (
+    <div className="container-x py-6">
+      <nav className="mb-5 flex items-center gap-1.5 text-[11px] text-mauve">
+        <Link to="/" className="hover:text-berry">
+          Home
+        </Link>
+        <span>/</span>
+        <Link to={`/shop?category=${product.category.slug}`} className="hover:text-berry">
+          {product.category.name}
+        </Link>
+        <span>/</span>
+        <span className="line-clamp-1 text-navy/70">{product.name}</span>
+      </nav>
+
+      <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-blush">
+            {image ? (
+              <img src={assetUrl(image.url)} alt={image.altText || product.name} className="size-full object-cover" />
+            ) : null}
+            {off ? (
+              <span className="absolute left-3 top-3 rounded-full bg-berry px-3 py-1 text-[10px] font-bold text-white">
+                {off}% off
+              </span>
+            ) : null}
+          </div>
+          {product.images.length > 1 && (
+            <div className="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar">
+              {product.images.map((item, index) => (
+                <button
+                  key={item.url}
+                  onClick={() => setActive(index)}
+                  className={`size-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                    index === active ? "border-berry" : "border-transparent opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <img src={item.url} alt="" className="size-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cerulean">
+            {product.category.name}
+          </p>
+          <h1 className="mt-1.5 text-[30px] leading-tight text-plum sm:text-[40px]">{product.name}</h1>
+          <div className="mt-2 flex items-center gap-2 text-xs text-mauve">
+            <span className="flex items-center gap-0.5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                  key={star}
+                  className={`size-3.5 ${
+                    star <= Math.round(product.rating) ? "fill-gold text-gold" : "text-line"
+                  }`}
+                />
+              ))}
+            </span>
+            <span className="font-semibold text-navy">{product.rating.toFixed(1)}</span>
+            <span>· {product.reviewCount} reviews</span>
+            <span>· {product.soldCount}+ sold</span>
+          </div>
+
+          <div className="mt-4 flex items-end gap-2.5">
+            <span className="text-2xl font-bold text-plum">{money.format(product.price)}</span>
+            {product.compareAtPrice ? (
+              <span className="text-sm text-mauve/70 line-through">{money.format(product.compareAtPrice)}</span>
+            ) : null}
+            {off ? <span className="text-xs font-bold text-berry">Save {off}%</span> : null}
+          </div>
+          <p className="mt-1 text-[11px] text-mauve">Inclusive of all taxes · Free shipping over ₹1999</p>
+
+          <p className="mt-4 text-sm leading-relaxed text-navy/75">{product.shortDescription}</p>
+
+          {product.sizes.length > 0 && (
+            <div className="mt-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-mauve">Size</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {product.sizes.map((option) => (
+                  <button
+                    key={option}
+                    onClick={() => setSize(option)}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                      size === option
+                        ? "border-plum bg-plum text-white"
+                        : "border-line bg-white text-navy/70 hover:border-mauve"
+                    }`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {product.colors.length > 0 && (
+            <div className="mt-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-mauve">Colour</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {product.colors.map((option) => (
+                  <button
+                    key={option}
+                    onClick={() => setColor(option)}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                      color === option
+                        ? "border-berry bg-blush text-berry"
+                        : "border-line bg-white text-navy/70 hover:border-mauve"
+                    }`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="flex items-center rounded-full border border-line bg-white">
+              <button onClick={() => setQty((value) => Math.max(1, value - 1))} className="p-2.5" aria-label="Decrease">
+                <Minus className="size-3.5" />
+              </button>
+              <span className="w-8 text-center text-sm font-semibold">{qty}</span>
+              <button onClick={() => setQty((value) => Math.min(20, value + 1))} className="p-2.5" aria-label="Increase">
+                <Plus className="size-3.5" />
+              </button>
+            </div>
+            <button
+              onClick={() => add(product, { size, color, qty })}
+              className="btn btn-primary flex-1 sm:flex-none sm:px-8"
+            >
+              Add to bag
+            </button>
+            <button
+              onClick={() => toggleWish(product)}
+              aria-label="Save to wishlist"
+              className={`flex size-11 items-center justify-center rounded-full border transition ${
+                wished ? "border-berry bg-berry text-white" : "border-line bg-white text-navy hover:text-berry"
+              }`}
+            >
+              <Heart className={`size-4 ${wished ? "fill-current" : ""}`} />
+            </button>
+          </div>
+
+          <div className="mt-5 grid gap-2 rounded-2xl border border-line bg-white p-4 text-[12px] text-navy/75">
+            <p className="flex items-center gap-2">
+              <Truck className="size-4 text-cerulean" /> Dispatched within 24–48 hours
+            </p>
+            <p className="flex items-center gap-2">
+              <ShieldCheck className="size-4 text-cerulean" /> 7-day easy replacement
+            </p>
+            <p className="flex items-center gap-2">
+              <BadgeCheck className="size-4 text-cerulean" /> {product.stock > 0 ? `${product.stock} in stock` : "Made to order"}
+            </p>
+          </div>
+
+          <div className="mt-6 divide-y divide-line border-y border-line">
+            <details className="group py-3.5" open>
+              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-navy">
+                Description
+                <ChevronDown className="size-4 transition group-open:rotate-180" />
+              </summary>
+              <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-mauve">
+                {product.description}
+              </p>
+            </details>
+            {product.fabric ? (
+              <details className="group py-3.5">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-navy">
+                  Fabric & care
+                  <ChevronDown className="size-4 transition group-open:rotate-180" />
+                </summary>
+                <p className="mt-2 text-[13px] leading-relaxed text-mauve">
+                  {product.fabric}
+                  {product.care ? ` · ${product.care}` : ""}
+                </p>
+              </details>
+            ) : null}
+            <details className="group py-3.5">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-navy">
+                Shipping & returns
+                <ChevronDown className="size-4 transition group-open:rotate-180" />
+              </summary>
+              <p className="mt-2 text-[13px] leading-relaxed text-mauve">
+                Free shipping on orders above ₹1999. Orders are dispatched in 24–48 hours and usually
+                arrive in 3–6 working days. Unused pieces with tags can be exchanged within 7 days.
+              </p>
+            </details>
+          </div>
+
+          {product.collections.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {product.collections.map((collection) => (
+                <Link
+                  key={collection.slug}
+                  to={`/collections/${collection.slug}`}
+                  className="rounded-full bg-blush px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-berry"
+                >
+                  {collection.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {product.reviews.length > 0 && (
+        <section className="mt-14">
+          <div className="flex items-end justify-between">
+            <h2 className="text-[26px] text-plum sm:text-[32px]">Parent reviews</h2>
+            <p className="text-xs text-mauve">
+              {product.rating.toFixed(1)} average · {product.reviewCount} reviews
+            </p>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {product.reviews.map((review) => (
+              <blockquote key={review.id} className="card p-4">
+                <div className="flex gap-0.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      className={`size-3.5 ${star <= review.rating ? "fill-gold text-gold" : "text-line"}`}
+                    />
+                  ))}
+                </div>
+                {review.title ? <p className="mt-2 text-sm font-bold text-plum">{review.title}</p> : null}
+                <p className="mt-1 text-[13px] leading-relaxed text-mauve">{review.body}</p>
+                <footer className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-mauve/80">
+                  {review.authorName}
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {product.related.length > 0 && (
+        <section className="mt-14">
+          <h2 className="text-[26px] text-plum sm:text-[32px]">You may also love</h2>
+          <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+            {product.related.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
