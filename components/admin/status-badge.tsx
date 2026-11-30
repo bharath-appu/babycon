@@ -14,7 +14,6 @@ const tones: Record<string, string> = {
   ACTIVE: "border-emerald-200 bg-emerald-50 text-emerald-800",
   INACTIVE: "border-stone-200 bg-stone-100 text-stone-600",
   ADMIN: "border-forest/15 bg-forest/5 text-forest",
-  MANAGER: "border-clay/20 bg-clay/10 text-clay",
   VIEWER: "border-stone-200 bg-stone-100 text-stone-600",
   CUSTOMER: "border-line bg-sand text-ink/65",
 };

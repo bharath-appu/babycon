@@ -8,37 +8,52 @@ import { prisma } from "@/lib/db";
 import { authConfig } from "@/auth.config";
 import { loginSchema } from "@/lib/validations/auth";
 
-const STAFF_ROLES = new Set(["ADMIN", "MANAGER", "VIEWER"]);
+const STAFF_ROLES = new Set(["ADMIN", "VIEWER"]);
+
+async function authorizeUser(
+  credentials: Partial<Record<string, unknown>> | undefined,
+  staffOnly: boolean,
+) {
+  const parsed = loginSchema.safeParse(credentials);
+  if (!parsed.success) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { email: parsed.data.email },
+  });
+
+  if (!user || !user.isActive || !user.passwordHash) return null;
+  if (staffOnly && !STAFF_ROLES.has(user.role)) return null;
+
+  const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);
+  if (!valid) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    image: user.image,
+    role: user.role,
+  };
+}
 
 const providers: Provider[] = [
   Credentials({
+    id: "staff",
+    name: "Staff email and password",
+    credentials: {
+      email: { label: "Email", type: "email" },
+      password: { label: "Password", type: "password" },
+    },
+    authorize: (credentials) => authorizeUser(credentials, true),
+  }),
+  Credentials({
+    id: "customer",
     name: "Email and password",
     credentials: {
       email: { label: "Email", type: "email" },
       password: { label: "Password", type: "password" },
     },
-    async authorize(credentials) {
-      const parsed = loginSchema.safeParse(credentials);
-      if (!parsed.success) return null;
-
-      const user = await prisma.user.findUnique({
-        where: { email: parsed.data.email },
-      });
-
-      if (!user || !user.isActive || !user.passwordHash) return null;
-      if (!STAFF_ROLES.has(user.role)) return null;
-
-      const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);
-      if (!valid) return null;
-
-      return {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        image: user.image,
-        role: user.role,
-      };
-    },
+    authorize: (credentials) => authorizeUser(credentials, false),
   }),
 ];
 

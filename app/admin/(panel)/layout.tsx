@@ -10,7 +10,7 @@ import { signOutAction } from "../actions";
 
 export const instant = false;
 
-const STAFF_ROLES = new Set<Role>(["ADMIN", "MANAGER", "VIEWER"]);
+const STAFF_ROLES = new Set<Role>(["ADMIN", "VIEWER"]);
 
 export default async function AdminPanelLayout({ children }: LayoutProps<"/admin">) {
   const session = await auth();

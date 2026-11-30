@@ -85,7 +85,7 @@ export default async function AdminDashboardPage() {
 
   const customerCount = await prisma.user.count({ where: { role: "CUSTOMER" } });
   const staffCount = await prisma.user.count({
-    where: { role: { in: ["ADMIN", "MANAGER", "VIEWER"] } },
+    where: { role: { in: ["ADMIN", "VIEWER"] } },
   });
 
   const orderCount = await prisma.order.count();
@@ -514,8 +514,8 @@ export default async function AdminDashboardPage() {
 
       <div className="flex flex-col gap-2 rounded-lg border border-dashed border-line bg-white/50 px-4 py-3 text-[10px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <span>
-          Seeded admin: <span className="text-ink">admin@babycon.in</span> · Manager and Viewer
-          accounts are also ready.
+          Seeded admin: <span className="text-ink">admin@babycon.in</span> · Viewer account
+          is read-only.
         </span>
         <span className="uppercase tracking-[0.14em]">Razorpay test mode only</span>
       </div>

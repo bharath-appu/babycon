@@ -132,7 +132,7 @@ export function SiteHeader({
                 </span>
               )}
             </Link>
-            <Link href="/admin/login" className={cn(iconBtn, "hidden md:flex")} aria-label="Account">
+            <Link href="/account" className={cn(iconBtn, "hidden md:flex")} aria-label="Account">
               <User className="size-[19px]" />
             </Link>
             <button onClick={() => setOpen(true)} className={iconBtn} aria-label="Open cart">
@@ -265,8 +265,8 @@ export function SiteHeader({
               <Link href="/search" className="btn-soft h-11 px-4 text-xs">Search</Link>
               <Link href="/wishlist" className="btn-soft h-11 px-4 text-xs">Wishlist</Link>
             </div>
-            <Link href="/admin/login" className="mt-3 flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-              <User className="size-3.5" /> Staff sign in
+            <Link href="/account" className="mt-3 flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+              <User className="size-3.5" /> My account
             </Link>
           </div>
         </div>

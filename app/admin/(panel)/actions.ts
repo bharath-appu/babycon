@@ -13,7 +13,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { parseDateTimeLocalValue } from "@/components/admin/datetime";
 
-const EDITOR_ROLES = new Set(["ADMIN", "MANAGER"]);
+const EDITOR_ROLES = new Set(["ADMIN"]);
 
 async function requireEditor() {
   const session = await auth();

@@ -28,7 +28,7 @@ export async function loginAction(
   }
 
   try {
-    await signIn("credentials", {
+    await signIn("staff", {
       email: parsed.data.email,
       password: parsed.data.password,
       redirectTo: "/admin",

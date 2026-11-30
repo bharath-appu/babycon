@@ -40,7 +40,7 @@ export default function AdminLoginPage() {
 
         <div className="flex flex-col gap-2 border-t border-line pt-5 text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>Protected staff area</span>
-          <span>Admin · Manager · Viewer</span>
+          <span>Admin · Viewer</span>
         </div>
       </section>
 

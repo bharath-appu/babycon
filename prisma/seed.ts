@@ -255,7 +255,6 @@ async function main() {
 
   console.log("Creating team & customers…");
   const adminPassword = await bcrypt.hash("BabyconAdmin2026!", 12);
-  const managerPassword = await bcrypt.hash("BabyconManager2026!", 12);
   const viewerPassword = await bcrypt.hash("BabyconViewer2026!", 12);
   const customerPassword = await bcrypt.hash("Babycon2026!", 12);
 
@@ -266,17 +265,6 @@ async function main() {
       phone: "+91 98765 43210",
       passwordHash: adminPassword,
       role: Role.ADMIN,
-      emailVerified: new Date(),
-    },
-  });
-
-  await prisma.user.create({
-    data: {
-      email: "manager@babycon.in",
-      name: "Kavya Menon",
-      phone: "+91 98765 43211",
-      passwordHash: managerPassword,
-      role: Role.MANAGER,
       emailVerified: new Date(),
     },
   });
@@ -781,7 +769,6 @@ async function main() {
   console.log("\nSeed complete.");
   console.log(counts);
   console.log("\nAdmin login: admin@babycon.in / BabyconAdmin2026!");
-  console.log("Manager:    manager@babycon.in / BabyconManager2026!");
   console.log("Viewer:     viewer@babycon.in / BabyconViewer2026!");
 }
 

@@ -1,4 +1,4 @@
-﻿# Babycon
+# Babycon
 
 A production-grade Babycon storefront and admin studio for premium baby essentials, made in small batches.
 
@@ -15,7 +15,7 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind
 - **Cart** — localStorage for instant UI plus a database-backed `/api/cart` session sync
 - **Checkout** — server-validated orders, atomic stock decrement, Razorpay test checkout, signature verification, and webhook handling
 - **Admin** — dashboard, products, orders, customers, inventory, collections, content, coupons, analytics, and settings
-- **Auth** — NextAuth v5 credentials login, optional Resend magic links, JWT sessions, and `ADMIN` / `MANAGER` / `VIEWER` / `CUSTOMER` roles
+- **Auth** — NextAuth v5 credentials login, optional Resend magic links, JWT sessions, and `ADMIN` / `VIEWER` / `CUSTOMER` roles
 - **SEO** — metadata, canonicals, sitemap, robots, Organization/WebSite/Product/Breadcrumb JSON-LD
 - **Design** — mobile-first, WCAG AA-minded, INR formatting (`₹1,499`), and `DD MMM YYYY` dates
 
@@ -51,11 +51,10 @@ Open:
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | `admin@babycon.in` | `BabyconAdmin2026!` |
-| Manager | `manager@babycon.in` | `BabyconManager2026!` |
 | Viewer | `viewer@babycon.in` | `BabyconViewer2026!` |
 | Customer | `ananya.rao@example.com` | `Babycon2026!` |
 
-Only staff roles can sign in to `/admin`.
+Customers sign in at `/account/login` and register at `/account/register`. Staff sign in at `/admin/login` (only `ADMIN` and `VIEWER` can access `/admin`).
 
 ---
 
@@ -116,6 +115,7 @@ Without Razorpay keys, checkout still creates a `PENDING` order and returns a te
 | `/wishlist` | Local wishlist (noindex) |
 | `/checkout` | Checkout form and Razorpay test flow (noindex) |
 | `/checkout/success` | Order status lookup |
+| `/account`, `/account/login`, `/account/register` | Customer account dashboard, sign-in, and registration |
 | `/sitemap.xml`, `/robots.txt` | SEO endpoints |
 
 ### Admin
