@@ -241,13 +241,13 @@ export function Home() {
               <div className="float-slow absolute right-10 top-16 w-[300px] overflow-hidden rounded-[1.75rem] border-[6px] border-white/20 shadow-2xl">
                 <img src={assetUrl(heroArt)} alt="Babycon editorial" className="aspect-[3/4] w-full object-cover" />
               </div>
-              <div className="glass-pill absolute bottom-20 left-0 flex items-center gap-3 rounded-2xl px-4 py-3 text-plum shadow-xl">
-                <span className="flex size-10 items-center justify-center rounded-full bg-rose/30">
+              <div className="absolute bottom-16 left-4 z-10 flex items-center gap-3 rounded-2xl border border-white/70 bg-white px-4 py-3 text-plum shadow-2xl">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blush text-berry">
                   <BadgeCheck className="size-5" />
                 </span>
                 <span>
-                  <span className="block text-[10px] uppercase tracking-[0.14em] text-rose">Made with care</span>
-                  <span className="text-xs font-semibold"> skin-first fabrics</span>
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-berry">Made with care</span>
+                  <span className="text-xs font-semibold text-plum">Skin-first fabrics</span>
                 </span>
               </div>
             </div>
