@@ -247,20 +247,27 @@ function getEmbedUrl(url: string | null | undefined): string | null {
 function CollectionVideoCard({ collection }: { collection: { id: string; name: string; slug: string; eyebrow: string | null; image: string | null; videoUrl: string | null } }) {
   const [isHovering, setIsHovering] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [manuallyClosed, setManuallyClosed] = useState(false);
   const embedUrl = getEmbedUrl(collection.videoUrl);
   const isDirectVideo = collection.videoUrl?.match(/\.(mp4|webm|ogg)(\?.*)?$/i);
 
   return (
     <div
       className="group relative aspect-[3/4] shrink-0 w-40 sm:w-48 md:w-56 overflow-hidden rounded-2xl bg-blush shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl cursor-pointer"
-      onMouseEnter={() => setIsHovering(true)}
+      onMouseEnter={() => {
+        setIsHovering(true);
+        setManuallyClosed(false);
+      }}
       onMouseLeave={() => {
         setIsHovering(false);
         setIsPlaying(false);
       }}
-      onClick={() => setIsPlaying(true)}
+      onClick={() => {
+        setIsPlaying(true);
+        setManuallyClosed(false);
+      }}
     >
-      {(isHovering || isPlaying) && embedUrl ? (
+      {(isHovering || isPlaying) && !manuallyClosed && embedUrl ? (
         isDirectVideo ? (
           <video
             src={embedUrl}
@@ -304,6 +311,7 @@ function CollectionVideoCard({ collection }: { collection: { id: string; name: s
             e.stopPropagation();
             setIsPlaying(false);
             setIsHovering(false);
+            setManuallyClosed(true);
           }}
           className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 transition z-10"
           aria-label="Close video"
