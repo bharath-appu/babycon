@@ -246,17 +246,21 @@ function getEmbedUrl(url: string | null | undefined): string | null {
 
 function CollectionVideoCard({ collection }: { collection: { id: string; name: string; slug: string; eyebrow: string | null; image: string | null; videoUrl: string | null } }) {
   const [isHovering, setIsHovering] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   const embedUrl = getEmbedUrl(collection.videoUrl);
   const isDirectVideo = collection.videoUrl?.match(/\.(mp4|webm|ogg)(\?.*)?$/i);
 
   return (
-    <Link
-      to={`/collections/${collection.slug}`}
-      className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-blush shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl"
+    <div
+      className="group relative aspect-[3/4] shrink-0 w-40 sm:w-48 md:w-56 overflow-hidden rounded-2xl bg-blush shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl cursor-pointer"
       onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
+      onMouseLeave={() => {
+        setIsHovering(false);
+        setIsPlaying(false);
+      }}
+      onClick={() => setIsPlaying(true)}
     >
-      {isHovering && embedUrl ? (
+      {(isHovering || isPlaying) && embedUrl ? (
         isDirectVideo ? (
           <video
             src={embedUrl}
@@ -288,16 +292,26 @@ function CollectionVideoCard({ collection }: { collection: { id: string; name: s
       <span className="absolute inset-x-0 bottom-0 p-4 text-white">
         <span className="text-[9px] uppercase tracking-[0.16em] text-white/70">{collection.eyebrow ?? "Collection"}</span>
         <span className="mt-0.5 block font-display text-xl">{collection.name}</span>
-        <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/80">
-          Explore <ArrowUpRight className="size-3.5 transition group-hover:translate-x-0.5" />
-        </span>
       </span>
-      {collection.videoUrl && (
-        <span className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white/90 text-plum opacity-0 transition group-hover:opacity-100">
-          <span className="text-xs">▶</span>
+      {collection.videoUrl && !isPlaying && (
+        <span className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-white/90 text-plum shadow-lg transition group-hover:opacity-100">
+          <span className="text-sm ml-0.5">▶</span>
         </span>
       )}
-    </Link>
+      {isPlaying && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsPlaying(false);
+            setIsHovering(false);
+          }}
+          className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 transition z-10"
+          aria-label="Close video"
+        >
+          <span className="text-xs">✕</span>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -670,17 +684,12 @@ export function Home() {
 
       {/* Our Explorer - inline video cards */}
       <section className="container-x pb-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="section-kicker">Our explorer</span>
-            <h2 className="mt-2 text-[32px] text-plum sm:text-[40px]">Discover in motion</h2>
-          </div>
-          <Link to="/shop" className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
-            View all <ArrowRight className="size-3.5" />
-          </Link>
+        <div className="mb-4">
+          <span className="section-kicker">Our explorer</span>
+          <h2 className="mt-2 text-[32px] text-plum sm:text-[40px]">Discover in motion</h2>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {collections.slice(0, 4).map((collection) => (
+        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-4 sm:gap-4">
+          {collections.map((collection) => (
             <CollectionVideoCard key={collection.id} collection={collection} />
           ))}
         </div>
