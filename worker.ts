@@ -26,6 +26,12 @@ type CloudinaryConfig = {
 const CATALOG_ID = "default";
 const DEFAULT_ADMIN_PASSWORD = "Ani2508*";
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const CATALOG_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=3600";
+
+function catalogCacheKey(request: Request) {
+  const url = new URL(request.url);
+  return new Request(`${url.origin}/api/catalog`, { method: "GET" });
+}
 
 type Sql = ReturnType<typeof neon>;
 
@@ -158,7 +164,16 @@ async function handleHealth(env: Env) {
   });
 }
 
-async function handleGetCatalog(env: Env) {
+async function handleGetCatalog(request: Request, env: Env, ctx: ExecutionContext) {
+  const cache = caches.default;
+  const key = catalogCacheKey(request);
+  const fresh = new URL(request.url).searchParams.get("fresh") === "1";
+
+  if (!fresh) {
+    const hit = await cache.match(key);
+    if (hit) return hit;
+  }
+
   const sql = getSql(env);
   if (!sql) return json({ catalog: null, updatedAt: null, error: "DATABASE_URL is not configured" }, 503);
 
@@ -169,14 +184,16 @@ async function handleGetCatalog(env: Env) {
     `) as { data: unknown; updated_at: string }[];
 
     const row = rows[0];
-    return json(
+    const response = json(
       {
         catalog: row?.data ?? null,
         updatedAt: row?.updated_at ?? null,
       },
       200,
-      { "cache-control": "public, max-age=0, s-maxage=30, stale-while-revalidate=300" },
+      { "cache-control": CATALOG_CACHE_CONTROL },
     );
+    if (!fresh) ctx.waitUntil(cache.put(key, response.clone()));
+    return response;
   } catch (error) {
     return json({ catalog: null, error: error instanceof Error ? error.message : String(error) }, 500);
   }
@@ -218,6 +235,8 @@ async function handleSaveCatalog(request: Request, env: Env) {
       RETURNING updated_at
     `) as { updated_at: string }[];
 
+    const cache = caches.default;
+    await cache.delete(catalogCacheKey(request));
     return json({ ok: true, updatedAt: rows[0]?.updated_at ?? null });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : String(error) }, 500);
@@ -296,7 +315,7 @@ async function handleUpload(request: Request, env: Env) {
 }
 
 export default {
-  async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/health" || url.pathname === "/api/health/") {
@@ -304,7 +323,7 @@ export default {
     }
 
     if (url.pathname === "/api/catalog") {
-      if (request.method === "GET") return handleGetCatalog(env);
+      if (request.method === "GET") return handleGetCatalog(request, env, ctx);
       return json({ error: "Method not allowed" }, 405, { allow: "GET" });
     }
 
@@ -312,7 +331,7 @@ export default {
       if (request.method === "PUT" || request.method === "POST") {
         return handleSaveCatalog(request, env);
       }
-      if (request.method === "GET") return handleGetCatalog(env);
+      if (request.method === "GET") return handleGetCatalog(request, env, ctx);
       return json({ error: "Method not allowed" }, 405, { allow: "GET, PUT" });
     }
 
