@@ -9,11 +9,19 @@ import { neon } from "@neondatabase/serverless";
 interface Env {
   ASSETS: Fetcher;
   DATABASE_URL?: string;
+  CLOUDINARY_URL?: string;
   CLOUDINARY_CLOUD_NAME?: string;
   CLOUDINARY_API_KEY?: string;
   CLOUDINARY_API_SECRET?: string;
+  CLOUDINARY_UPLOAD_PRESET?: string;
   ADMIN_PASSWORD?: string;
 }
+
+type CloudinaryConfig = {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+};
 
 const CATALOG_ID = "default";
 const DEFAULT_ADMIN_PASSWORD = "Ani2508*";
@@ -77,12 +85,41 @@ function isAuthorized(request: Request, env: Env) {
   return diff === 0;
 }
 
+function cloudinaryConfig(env: Env): CloudinaryConfig | null {
+  const direct = {
+    cloudName: env.CLOUDINARY_CLOUD_NAME?.trim() ?? "",
+    apiKey: env.CLOUDINARY_API_KEY?.trim() ?? "",
+    apiSecret: env.CLOUDINARY_API_SECRET?.trim() ?? "",
+  };
+  if (direct.cloudName && direct.apiKey && direct.apiSecret) return direct;
+
+  const url = env.CLOUDINARY_URL?.trim();
+  if (url) {
+    try {
+      const parsed = new URL(url);
+      const cloudName = parsed.hostname || direct.cloudName;
+      const apiKey = decodeURIComponent(parsed.username) || direct.apiKey;
+      const apiSecret = decodeURIComponent(parsed.password) || direct.apiSecret;
+      if (cloudName && apiKey && apiSecret) return { cloudName, apiKey, apiSecret };
+    } catch {
+      // fall through to unconfigured
+    }
+  }
+
+  return null;
+}
+
+function cloudinaryPreset(env: Env) {
+  return env.CLOUDINARY_UPLOAD_PRESET?.trim() || null;
+}
+
+function cloudinaryCloudName(env: Env) {
+  return cloudinaryConfig(env)?.cloudName ?? env.CLOUDINARY_CLOUD_NAME?.trim() ?? "";
+}
+
 function cloudinaryConfigured(env: Env) {
-  return Boolean(
-    env.CLOUDINARY_CLOUD_NAME?.trim() &&
-      env.CLOUDINARY_API_KEY?.trim() &&
-      env.CLOUDINARY_API_SECRET?.trim(),
-  );
+  const cloudName = cloudinaryCloudName(env);
+  return Boolean(cloudName && (cloudinaryConfig(env) || cloudinaryPreset(env)));
 }
 
 async function sha1Hex(value: string) {
@@ -113,7 +150,8 @@ async function handleHealth(env: Env) {
     },
     cloudinary: {
       configured: cloudinaryConfigured(env),
-      cloudName: env.CLOUDINARY_CLOUD_NAME?.trim() || null,
+      cloudName: cloudinaryCloudName(env) || null,
+      unsignedPreset: Boolean(cloudinaryPreset(env)),
     },
     adminPasswordConfigured: Boolean(env.ADMIN_PASSWORD?.trim()),
     time: new Date().toISOString(),
@@ -188,7 +226,11 @@ async function handleSaveCatalog(request: Request, env: Env) {
 
 async function handleUpload(request: Request, env: Env) {
   if (!isAuthorized(request, env)) return json({ error: "Unauthorized" }, 401);
-  if (!cloudinaryConfigured(env)) {
+
+  const signed = cloudinaryConfig(env);
+  const preset = cloudinaryPreset(env);
+  const cloudName = signed?.cloudName ?? env.CLOUDINARY_CLOUD_NAME?.trim() ?? "";
+  if (!cloudName || (!signed && !preset)) {
     return json({ error: "Cloudinary credentials are not configured on the Worker" }, 503);
   }
 
@@ -206,20 +248,23 @@ async function handleUpload(request: Request, env: Env) {
     return json({ error: "File is larger than 15 MB" }, 413);
   }
 
-  const timestamp = Math.floor(Date.now() / 1000);
-  const folder = "babycon";
-  const toSign = `folder=${folder}&timestamp=${timestamp}`;
-  const signature = await sha1Hex(`${toSign}${env.CLOUDINARY_API_SECRET}`);
-
   const isVideo = file.type.startsWith("video/");
-  const endpoint = `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${isVideo ? "video" : "image"}/upload`;
+  const endpoint = `https://api.cloudinary.com/v1_1/${cloudName}/${isVideo ? "video" : "image"}/upload`;
 
   const upload = new FormData();
   upload.append("file", file, file.name || "upload");
-  upload.append("api_key", env.CLOUDINARY_API_KEY as string);
-  upload.append("timestamp", String(timestamp));
-  upload.append("folder", folder);
-  upload.append("signature", signature);
+
+  if (signed) {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = "babycon";
+    const signature = await sha1Hex(`folder=${folder}&timestamp=${timestamp}${signed.apiSecret}`);
+    upload.append("api_key", signed.apiKey);
+    upload.append("timestamp", String(timestamp));
+    upload.append("folder", folder);
+    upload.append("signature", signature);
+  } else if (preset) {
+    upload.append("upload_preset", preset);
+  }
 
   try {
     const response = await fetch(endpoint, { method: "POST", body: upload });

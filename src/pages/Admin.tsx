@@ -167,7 +167,7 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
   const [media, setMedia] = useState<MediaMeta[]>([]);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [dbStatus, setDbStatus] = useState<"checking" | "connected" | "offline">("checking");
+  const [cloudHealth, setCloudHealth] = useState<{ database: boolean; cloudinary: boolean } | null>(null);
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState("");
@@ -183,16 +183,27 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
       .then(async (response) => {
         const type = response.headers.get("content-type") ?? "";
         if (!response.ok || !type.includes("application/json")) throw new Error("offline");
-        const payload = (await response.json()) as { database?: { reachable?: boolean } };
-        if (alive) setDbStatus(payload?.database?.reachable ? "connected" : "offline");
+        const payload = (await response.json()) as {
+          database?: { reachable?: boolean };
+          cloudinary?: { configured?: boolean };
+        };
+        if (alive) {
+          setCloudHealth({
+            database: Boolean(payload?.database?.reachable),
+            cloudinary: Boolean(payload?.cloudinary?.configured),
+          });
+        }
       })
       .catch(() => {
-        if (alive) setDbStatus("offline");
+        if (alive) setCloudHealth({ database: false, cloudinary: false });
       });
 
     const onPublish = (event: Event) => {
       const detail = (event as CustomEvent<{ ok?: boolean }>).detail;
-      setDbStatus(detail?.ok ? "connected" : "offline");
+      setCloudHealth((current) => ({
+        database: Boolean(detail?.ok),
+        cloudinary: current?.cloudinary ?? false,
+      }));
       if (detail?.ok === false) setToast("Saved locally · cloud sync failed");
     };
     window.addEventListener("babycon:publish", onPublish);
@@ -518,21 +529,33 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
           </div>
           <div className="ml-auto flex items-center gap-2">
             <span
-              title="Neon Postgres + Cloudinary status"
+              title="Neon Postgres catalog + Cloudinary media status"
               className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold sm:flex ${
-                dbStatus === "connected"
+                cloudHealth?.database && cloudHealth?.cloudinary
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : dbStatus === "offline"
+                  : cloudHealth?.database || cloudHealth?.cloudinary
                     ? "border-amber-200 bg-amber-50 text-amber-700"
                     : "border-line bg-white text-mauve"
               }`}
             >
               <span
                 className={`size-1.5 rounded-full ${
-                  dbStatus === "connected" ? "bg-emerald-500" : dbStatus === "offline" ? "bg-amber-500" : "bg-mauve/40"
+                  cloudHealth?.database && cloudHealth?.cloudinary
+                    ? "bg-emerald-500"
+                    : cloudHealth?.database || cloudHealth?.cloudinary
+                      ? "bg-amber-500"
+                      : "bg-mauve/40"
                 }`}
               />
-              {dbStatus === "connected" ? "Cloud connected" : dbStatus === "offline" ? "Local only" : "Checking…"}
+              {cloudHealth === null
+                ? "Checking…"
+                : cloudHealth.database && cloudHealth.cloudinary
+                  ? "Neon + Cloudinary"
+                  : cloudHealth.database
+                    ? "Neon · media local"
+                    : cloudHealth.cloudinary
+                      ? "Cloudinary only"
+                      : "Local only"}
             </span>
             {savedAt ? (
               <span className="hidden items-center gap-1 text-[11px] text-mauve sm:flex">
