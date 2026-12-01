@@ -1,35 +1,24 @@
-# Babycon — Session Handoff (2026-12-01)
+# Babycon — Session Handoff (2026-12-01, final)
 
-## Current State
+## Live deployment
 
-- **Local branch (`main`):** commit `a3aac9e` (`Configure Neon adapter and Cloudflare Workers deployment`).
-- **Remote (`origin/main`):** commit `d0c6073` (diverged history — `origin/main` has `b6088b9`, `a4db1fa`, `d0c6073` and removed `lib/db.ts`, `app/(store)/account/*`, `SESSION_HANDOFF.md`, etc.). **Push was rejected** because `origin/main` has different history.
+- Cloudflare Worker: https://babycon.demo862k7.workers.dev
+- Verified 200: `/`, `/shop`, product, collection, `/search`, `/account/login`, `/admin/login`, `/sitemap.xml`, `/robots.txt`.
+- GitHub `main` is pushed and deploy workflow passes.
+- Backup of old static Vite site: `backup/remote-vite-d0c6073` (local + remote branch).
 
-## What Was Completed in This Session
+## Changes made after previous handoff
 
-1. **Removed remaining `MANAGER` role references & migrated DB:**
-   - Removed `MANAGER` from `components/admin/status-badge.tsx` and `README.md`.
-   - Created & applied `prisma/migrations/20261130040800_remove_manager_role/migration.sql`.
-   - Verified `tsc --noEmit`, `npm run lint`, `npm run build`, routes, and customer/admin/viewer logins locally, then committed/pushed `7d94bf3`.
+- Resolved divergence by force-pushing local Next.js app (Neon + Cloudflare) to `origin/main`; old Vite history preserved in backup branch.
+- Fixed CI `npm ci`: added `diff@^9.0.0` dev dependency and synced `package-lock.json`.
+- Fixed Cloudflare 403: user updated Cloudflare API token permissions (Workers Scripts:Edit).
+- Fixed live 500 on all pages: disabled `cacheComponents` in `next.config.ts` and removed `export const instant = false` from all routes (Next 16 prerender validation conflict in Cloudflare runtime).
+- Removed temporary diagnostic steps from `.github/workflows/deploy-cloudflare.yml`.
+- Local `npm run build` passes after changes.
 
-2. **Neon PostgreSQL Setup (Free Tier, No Card):**
-   - Created Neon project `babycon` (`patient-water-56870645`) in `aws-ap-southeast-1` (Singapore).
-   - Applied all Prisma migrations (`20261128073310_init`, `20261130040800_remove_manager_role`) and seeded (`npx prisma db seed`: 8 users, 104 products, 10 categories, 8 collections, 10 orders, 6 reviews, 5 FAQs).
-   - Installed `@prisma/adapter-neon@6.19.3` and `@neondatabase/serverless`.
-   - Updated `lib/db.ts` to use `PrismaNeon` when `DATABASE_URL` contains `neon.tech`, keeping local `prisma dev` working on `localhost`.
+## Notes
 
-3. **Cloudflare Workers Setup (Free Tier, No Card):**
-   - Installed `@opennextjs/cloudflare` and `wrangler` (devDependencies).
-   - Created `open-next.config.ts`, `wrangler.jsonc` (account `b9bbf11d34e1c39e0ec3d2359f159414`, target URL `https://babycon.demo862k7.workers.dev`), and `.github/workflows/deploy-cloudflare.yml` (builds/deploys on Ubuntu Linux to avoid Windows symlink `EPERM`).
-   - Updated `package.json` with `preview` and `deploy` scripts, and `.gitignore` with `/.open-next` and `/.wrangler`.
-   - Set GitHub Actions secrets on `bharath-appu/babycon` via `gh secret set`: `CLOUDFLARE_API_TOKEN`, `DATABASE_URL`, `AUTH_SECRET`.
-
-## Pending / Next Steps
-
-1. **Resolve `main` vs `origin/main` divergence before pushing:**
-   - Decide whether local `a3aac9e` (full storefront + Prisma + Neon + Cloudflare) should replace `origin/main` (`git push --force-with-lease origin main`), OR cherry-pick `origin/main` UI/video commits (`b6088b9`, `a4db1fa`, `d0c6073`) onto local `main` first.
-2. **Trigger Cloudflare Deploy:**
-   - Once pushed to `main`, `.github/workflows/deploy-cloudflare.yml` will build and deploy to `https://babycon.demo862k7.workers.dev` and sync Worker runtime secrets.
-3. **Verify Live Site & Security:**
-   - Test `/`, `/shop`, `/account/login`, `/admin/login` on `https://babycon.demo862k7.workers.dev`.
-   - Rotate the API tokens that were pasted in chat (Neon, Cloudflare, Cloudinary) once deployment is verified.
+- Local DB: `npx prisma dev start babycon` (ports 51213-51216). `.env` is gitignored.
+- Local dev server: `npm run dev` at http://localhost:3000.
+- Seeded accounts: admin `admin@babycon.in` / `BabyconAdmin2026!`, viewer `viewer@babycon.in` / `BabyconViewer2026!`, customer `ananya.rao@example.com` / `Babycon2026!`.
+- Still manual: rotate API tokens pasted earlier, add Razorpay keys/webhook secret for production payments.
