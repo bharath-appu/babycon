@@ -82,10 +82,138 @@ function resolveContact(value?: Partial<ContactInfo> | null): ContactInfo {
   };
 }
 
+function VideoShowcase({ videos }: { videos: ContactInfo }) {
+  const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const videoSources = [
+    { label: "YouTube", url: videos.youtube, icon: Video },
+    { label: "Instagram", url: videos.instagram, icon: AtSign },
+    { label: "Facebook", url: videos.facebook, icon: Share2 },
+  ].filter((v) => v.url && v.url.trim().length > 0 && v.url !== "https://youtube.com" && v.url !== "https://instagram.com" && v.url !== "https://facebook.com");
+
+  function getEmbedUrl(url: string): string | null {
+    try {
+      const u = new URL(url);
+      if (u.hostname.includes("youtube.com") || u.hostname === "youtu.be") {
+        let videoId = "";
+        if (u.hostname === "youtu.be") {
+          videoId = u.pathname.slice(1);
+        } else if (u.pathname.includes("/shorts/")) {
+          videoId = u.pathname.split("/shorts/")[1]?.split("?")[0] ?? "";
+        } else if (u.pathname.includes("/embed/")) {
+          videoId = u.pathname.split("/embed/")[1]?.split("?")[0] ?? "";
+        } else if (u.pathname.includes("/watch")) {
+          videoId = u.searchParams.get("v") ?? "";
+        }
+        return videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1` : null;
+      }
+      if (u.hostname.includes("instagram.com")) {
+        return url.includes("/reel/") || url.includes("/p/") ? `${url}embed/` : null;
+      }
+      if (u.hostname.includes("facebook.com") || u.hostname.includes("fb.watch")) {
+        return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=0&autoplay=1`;
+      }
+      if (url.match(/\.(mp4|webm|ogg)(\?.*)?$/i)) {
+        return url;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  const embedSources = videoSources
+    .map((v) => ({ ...v, embedUrl: getEmbedUrl(v.url) }))
+    .filter((v) => v.embedUrl);
+
+  if (embedSources.length === 0) return null;
+
+  return (
+    <div className="w-full sm:w-[420px]">
+      <div className="relative aspect-video rounded-2xl overflow-hidden bg-navy/5 shadow-lg">
+        {activeVideo ? (
+          <>
+            {activeVideo.match(/\.(mp4|webm|ogg)(\?.*)?$/i) ? (
+              <video
+                src={activeVideo}
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="size-full object-cover"
+              />
+            ) : (
+              <iframe
+                src={activeVideo}
+                className="size-full border-0"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                title="Babycon video"
+              />
+            )}
+            <button
+              onClick={() => {
+                setActiveVideo(null);
+                setIsPlaying(false);
+              }}
+              className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 transition"
+              aria-label="Close video"
+            >
+              <span className="size-5">✕</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <img
+              src={assetUrl("/images/banners/hero-1.jpg")}
+              alt="Video preview"
+              className="size-full object-cover"
+            />
+            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+              <button
+                onClick={() => {
+                  setActiveVideo(embedSources[0].embedUrl!);
+                  setIsPlaying(true);
+                }}
+                className="flex size-16 items-center justify-center rounded-full bg-white/90 text-plum shadow-xl hover:bg-white transition"
+                aria-label="Play video"
+              >
+                <span className="size-6 ml-1">▶</span>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {embedSources.length > 1 && (
+        <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-2">
+          {embedSources.map((v, i) => (
+            <button
+              key={v.label}
+              onClick={() => {
+                setActiveVideo(v.embedUrl!);
+                setIsPlaying(true);
+              }}
+              className={`shrink-0 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                activeVideo === v.embedUrl
+                  ? "bg-blush text-berry border border-berry/30"
+                  : "bg-white/75 text-navy border border-line hover:border-rose/50"
+              }`}
+              aria-label={`Play ${v.label} video`}
+            >
+              <v.icon className="size-4" />
+              <span className="hidden sm:inline">{v.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Home() {
   const [data, setData] = useState<HomeData | null>(null);
-  const [email, setEmail] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
   const [heroVideo, setHeroVideo] = useState("/videos/hero.mp4");
   const [heroPoster, setHeroPoster] = useState("/images/banners/hero-1.jpg");
   const [ageImages, setAgeImages] = useState(defaultAgeImages);
@@ -478,48 +606,22 @@ export function Home() {
         </div>
       </section>
 
-      {/* Newsletter */}
+      {/* Video showcase */}
       <section className="container-x pb-4">
-        <div className="surface relative grid overflow-hidden md:grid-cols-[0.85fr_1.15fr]">
-          <div className="relative hidden min-h-[260px] md:block">
-            <img
-              src={assetUrl(banners[3]?.image ?? "/images/banners/hero-3.jpg")}
-              alt="Babycon newsletter"
-              loading="lazy"
-              className="absolute inset-0 size-full object-cover"
-            />
-            <span className="absolute inset-0 bg-gradient-to-r from-transparent to-white/10" />
-          </div>
-          <div className="soft-panel flex flex-col justify-center p-7 sm:p-10">
-            <span className="section-kicker w-fit">Subscribe for updates</span>
-            <h2 className="mt-3 text-[28px] text-plum sm:text-[34px]">Soft little updates, straight to you.</h2>
-            <p className="mt-2 text-sm text-mauve">10% off your first order, plus early access to new batches.</p>
-            <form
-              className="mt-5 flex flex-col gap-2 sm:flex-row"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                if (!email.includes("@")) return;
-                try {
-                  await api("/api/newsletter", { method: "POST", body: JSON.stringify({ email }) });
-                  setSubscribed(true);
-                  setEmail("");
-                } catch {
-                  setSubscribed(false);
-                }
-              }}
-            >
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="Your email address"
-                className="h-11 flex-1 rounded-full border border-line bg-white/85 px-4 text-sm text-navy outline-none placeholder:text-mauve/60 focus:border-cerulean"
-              />
-              <button type="submit" className="btn btn-primary shrink-0">
-                {subscribed ? "Subscribed ✓" : "Subscribe"}
-              </button>
-            </form>
+        <div className="surface soft-panel relative overflow-hidden px-6 py-8 sm:px-10 sm:py-10">
+          <div className="absolute -right-14 -top-16 size-56 rounded-full border-[28px] border-white/30" />
+          <div className="absolute -bottom-20 left-1/3 size-40 rounded-full bg-rose/40 blur-3xl" />
+          <div className="relative flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+            <div>
+              <span className="section-kicker">Watch & discover</span>
+              <h2 className="mt-3 max-w-lg text-[28px] text-plum sm:text-[36px]">
+                Little moments in motion.
+              </h2>
+              <p className="mt-2 max-w-md text-sm text-mauve">
+                See our fabrics, fits, and stories come to life.
+              </p>
+            </div>
+            <VideoShowcase videos={contact} />
           </div>
         </div>
       </section>
