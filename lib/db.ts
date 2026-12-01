@@ -1,5 +1,10 @@
 import { PrismaNeon } from "@prisma/adapter-neon";
+import { neonConfig } from "@neondatabase/serverless";
 import { PrismaClient } from "@prisma/client";
+
+// Workers forbid reusing I/O objects across requests. Run ordinary queries over
+// fetch so the module-level client never holds a socket from an earlier request.
+neonConfig.poolQueryViaFetch = true;
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
