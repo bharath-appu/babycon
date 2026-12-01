@@ -127,6 +127,7 @@ function baseData(): CatalogData {
       eyebrow: item.eyebrow ?? null,
       description: item.description ?? null,
       image: item.image ?? null,
+      videoUrl: item.videoUrl ?? null,
       sortOrder: item.sortOrder ?? 0,
       isFeatured: item.isFeatured ?? false,
     })),

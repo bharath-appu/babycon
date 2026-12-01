@@ -1281,6 +1281,7 @@ function Collections({
       eyebrow: null,
       description: null,
       image: null,
+      videoUrl: null,
       sortOrder: catalog.collections.length + 1,
       isFeatured: false,
     };
@@ -1322,6 +1323,7 @@ function Collections({
             { key: "slug", label: "Slug" },
             { key: "eyebrow", label: "Eyebrow" },
             { key: "description", label: "Description", multiline: true },
+            { key: "videoUrl", label: "Video URL (Instagram/YouTube/Facebook)" },
             { key: "sortOrder", label: "Sort order", type: "number" },
           ]}
           image={editing.image}
@@ -1342,7 +1344,7 @@ function Collections({
 
 type SimpleField = { key: string; label: string; multiline?: boolean; type?: string };
 
-function SimpleEditor<T extends { id: string; name: string; slug: string; image?: string | null; isFeatured?: boolean }>({
+function SimpleEditor<T extends { id: string; name: string; slug: string; image?: string | null; videoUrl?: string | null; isFeatured?: boolean }>({
   title,
   item,
   fields,

@@ -82,7 +82,7 @@ function resolveContact(value?: Partial<ContactInfo> | null): ContactInfo {
   };
 }
 
-function VideoShowcase({ videos }: { videos: ContactInfo }) {
+export function RemovedVideoShowcase({ videos }: { videos: ContactInfo }) {
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -209,6 +209,95 @@ function VideoShowcase({ videos }: { videos: ContactInfo }) {
         </div>
       )}
     </div>
+  );
+}
+
+function getEmbedUrl(url: string | null | undefined): string | null {
+  if (!url || !url.trim()) return null;
+  try {
+    const u = new URL(url.trim());
+    if (u.hostname.includes("youtube.com") || u.hostname === "youtu.be") {
+      let videoId = "";
+      if (u.hostname === "youtu.be") {
+        videoId = u.pathname.slice(1);
+      } else if (u.pathname.includes("/shorts/")) {
+        videoId = u.pathname.split("/shorts/")[1]?.split("?")[0] ?? "";
+      } else if (u.pathname.includes("/embed/")) {
+        videoId = u.pathname.split("/embed/")[1]?.split("?")[0] ?? "";
+      } else if (u.pathname.includes("/watch")) {
+        videoId = u.searchParams.get("v") ?? "";
+      }
+      return videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&modestbranding=1&rel=0` : null;
+    }
+    if (u.hostname.includes("instagram.com")) {
+      return url.includes("/reel/") || url.includes("/p/") ? `${url}embed/` : null;
+    }
+    if (u.hostname.includes("facebook.com") || u.hostname.includes("fb.watch")) {
+      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=0&autoplay=1&muted=1`;
+    }
+    if (url.match(/\.(mp4|webm|ogg)(\?.*)?$/i)) {
+      return url;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function CollectionVideoCard({ collection }: { collection: { id: string; name: string; slug: string; eyebrow: string | null; image: string | null; videoUrl: string | null } }) {
+  const [isHovering, setIsHovering] = useState(false);
+  const embedUrl = getEmbedUrl(collection.videoUrl);
+  const isDirectVideo = collection.videoUrl?.match(/\.(mp4|webm|ogg)(\?.*)?$/i);
+
+  return (
+    <Link
+      to={`/collections/${collection.slug}`}
+      className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-blush shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl"
+      onMouseEnter={() => setIsHovering(true)}
+      onMouseLeave={() => setIsHovering(false)}
+    >
+      {isHovering && embedUrl ? (
+        isDirectVideo ? (
+          <video
+            src={embedUrl}
+            autoPlay
+            muted
+            loop
+            playsInline
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <iframe
+            src={embedUrl}
+            className="absolute inset-0 size-full border-0"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            title={collection.name}
+          />
+        )
+      ) : (
+        collection.image ? (
+          <img
+            src={assetUrl(collection.image)}
+            alt={collection.name}
+            loading="lazy"
+            className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+        ) : null
+      )}
+      <span className="absolute inset-0 bg-gradient-to-t from-plum/80 via-plum/10 to-transparent" />
+      <span className="absolute inset-x-0 bottom-0 p-4 text-white">
+        <span className="text-[9px] uppercase tracking-[0.16em] text-white/70">{collection.eyebrow ?? "Collection"}</span>
+        <span className="mt-0.5 block font-display text-xl">{collection.name}</span>
+        <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/80">
+          Explore <ArrowUpRight className="size-3.5 transition group-hover:translate-x-0.5" />
+        </span>
+      </span>
+      {collection.videoUrl && (
+        <span className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white/90 text-plum opacity-0 transition group-hover:opacity-100">
+          <span className="text-xs">▶</span>
+        </span>
+      )}
+    </Link>
   );
 }
 
@@ -562,19 +651,7 @@ export function Home() {
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {collections.slice(0, 4).map((collection) => (
-            <Link key={collection.id} to={`/collections/${collection.slug}`} className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-blush shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl">
-              {collection.image ? (
-                <img src={assetUrl(collection.image)} alt={collection.name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              ) : null}
-              <span className="absolute inset-0 bg-gradient-to-t from-plum/80 via-plum/10 to-transparent" />
-              <span className="absolute inset-x-0 bottom-0 p-4 text-white">
-                <span className="text-[9px] uppercase tracking-[0.16em] text-white/70">{collection.eyebrow ?? "Collection"}</span>
-                <span className="mt-0.5 block font-display text-xl">{collection.name}</span>
-                <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/80">
-                  Explore <ArrowUpRight className="size-3.5 transition group-hover:translate-x-0.5" />
-                </span>
-              </span>
-            </Link>
+            <CollectionVideoCard key={collection.id} collection={collection} />
           ))}
         </div>
       </section>
@@ -603,26 +680,6 @@ export function Home() {
               </figcaption>
             </figure>
           ))}
-        </div>
-      </section>
-
-      {/* Video showcase */}
-      <section className="container-x pb-4">
-        <div className="surface soft-panel relative overflow-hidden px-6 py-8 sm:px-10 sm:py-10">
-          <div className="absolute -right-14 -top-16 size-56 rounded-full border-[28px] border-white/30" />
-          <div className="absolute -bottom-20 left-1/3 size-40 rounded-full bg-rose/40 blur-3xl" />
-          <div className="relative flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-            <div>
-              <span className="section-kicker">Watch & discover</span>
-              <h2 className="mt-3 max-w-lg text-[28px] text-plum sm:text-[36px]">
-                Little moments in motion.
-              </h2>
-              <p className="mt-2 max-w-md text-sm text-mauve">
-                See our fabrics, fits, and stories come to life.
-              </p>
-            </div>
-            <VideoShowcase videos={contact} />
-          </div>
         </div>
       </section>
 

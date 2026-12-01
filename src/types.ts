@@ -55,6 +55,7 @@ export type Collection = {
   eyebrow: string | null;
   description: string | null;
   image: string | null;
+  videoUrl: string | null;
   sortOrder: number;
   isFeatured: boolean;
 };
