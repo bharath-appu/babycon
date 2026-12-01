@@ -29,3 +29,30 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx --yes wrangler@4 deploy --config wrangler.vite.jsonc
+
+      - name: Sync Worker secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const keys = ["DATABASE_URL", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET", "ADMIN_PASSWORD"];
+            const secrets = {};
+            for (const key of keys) {
+              const value = (process.env[key] || "").trim();
+              if (value) secrets[key] = value;
+            }
+            fs.writeFileSync(".wrangler-secrets.json", JSON.stringify(secrets));
+            console.log("Syncing secrets:", Object.keys(secrets).join(", ") || "(none)");
+          '
+          if [ "$(node -p 'Object.keys(require("./.wrangler-secrets.json")).length')" -gt 0 ]; then
+            npx --yes wrangler@4 secret bulk .wrangler-secrets.json --config wrangler.vite.jsonc
+          else
+            echo "No secrets configured in GitHub; skipping."
+          fi
+          rm -f .wrangler-secrets.json

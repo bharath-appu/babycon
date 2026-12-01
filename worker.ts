@@ -1,0 +1,285 @@
+// Babycon Vite site Worker
+// - Serves the built SPA through the ASSETS binding (run_worker_first limits this worker to /api/*)
+// - Stores the full Vite catalog document in Neon Postgres (JSONB)
+// - Signs Cloudinary uploads server-side so API secrets never reach the browser
+// - Reports configuration/connectivity through /api/health
+
+import { neon } from "@neondatabase/serverless";
+
+interface Env {
+  ASSETS: Fetcher;
+  DATABASE_URL?: string;
+  CLOUDINARY_CLOUD_NAME?: string;
+  CLOUDINARY_API_KEY?: string;
+  CLOUDINARY_API_SECRET?: string;
+  ADMIN_PASSWORD?: string;
+}
+
+const CATALOG_ID = "default";
+const DEFAULT_ADMIN_PASSWORD = "Ani2508*";
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+
+type Sql = ReturnType<typeof neon>;
+
+let sqlClient: { url: string; sql: Sql } | null = null;
+let schemaReady: Promise<void> | null = null;
+
+function json(body: unknown, status = 200, headers: HeadersInit = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...headers,
+    },
+  });
+}
+
+function getSql(env: Env): Sql | null {
+  const url = env.DATABASE_URL?.trim();
+  if (!url) return null;
+  if (!sqlClient || sqlClient.url !== url) {
+    sqlClient = { url, sql: neon(url) };
+  }
+  return sqlClient.sql;
+}
+
+async function ensureSchema(sql: Sql) {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      await sql`
+        CREATE TABLE IF NOT EXISTS "CatalogDocument" (
+          id text PRIMARY KEY,
+          data jsonb NOT NULL,
+          updated_at timestamptz NOT NULL DEFAULT now()
+        )
+      `;
+    })().catch((error) => {
+      schemaReady = null;
+      throw error;
+    });
+  }
+  return schemaReady;
+}
+
+function adminPassword(env: Env) {
+  return env.ADMIN_PASSWORD?.trim() || DEFAULT_ADMIN_PASSWORD;
+}
+
+function isAuthorized(request: Request, env: Env) {
+  const given = request.headers.get("x-admin-password") ?? "";
+  const expected = adminPassword(env);
+  if (!given || given.length !== expected.length) return false;
+  let diff = 0;
+  for (let index = 0; index < expected.length; index += 1) {
+    diff |= given.charCodeAt(index) ^ expected.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
+function cloudinaryConfigured(env: Env) {
+  return Boolean(
+    env.CLOUDINARY_CLOUD_NAME?.trim() &&
+      env.CLOUDINARY_API_KEY?.trim() &&
+      env.CLOUDINARY_API_SECRET?.trim(),
+  );
+}
+
+async function sha1Hex(value: string) {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function handleHealth(env: Env) {
+  const sql = getSql(env);
+  let reachable = false;
+  let databaseError: string | null = null;
+
+  if (sql) {
+    try {
+      const rows = (await sql`SELECT 1 AS ok`) as { ok: number }[];
+      reachable = rows.length > 0;
+    } catch (error) {
+      databaseError = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  return json({
+    ok: Boolean(sql) && reachable && cloudinaryConfigured(env),
+    database: {
+      configured: Boolean(sql),
+      reachable,
+      error: databaseError,
+    },
+    cloudinary: {
+      configured: cloudinaryConfigured(env),
+      cloudName: env.CLOUDINARY_CLOUD_NAME?.trim() || null,
+    },
+    adminPasswordConfigured: Boolean(env.ADMIN_PASSWORD?.trim()),
+    time: new Date().toISOString(),
+  });
+}
+
+async function handleGetCatalog(env: Env) {
+  const sql = getSql(env);
+  if (!sql) return json({ catalog: null, updatedAt: null, error: "DATABASE_URL is not configured" }, 503);
+
+  try {
+    await ensureSchema(sql);
+    const rows = (await sql`
+      SELECT data, updated_at FROM "CatalogDocument" WHERE id = ${CATALOG_ID} LIMIT 1
+    `) as { data: unknown; updated_at: string }[];
+
+    const row = rows[0];
+    return json(
+      {
+        catalog: row?.data ?? null,
+        updatedAt: row?.updated_at ?? null,
+      },
+      200,
+      { "cache-control": "public, max-age=0, s-maxage=30, stale-while-revalidate=300" },
+    );
+  } catch (error) {
+    return json({ catalog: null, error: error instanceof Error ? error.message : String(error) }, 500);
+  }
+}
+
+async function handleSaveCatalog(request: Request, env: Env) {
+  if (!isAuthorized(request, env)) return json({ error: "Unauthorized" }, 401);
+
+  const sql = getSql(env);
+  if (!sql) return json({ error: "DATABASE_URL is not configured" }, 503);
+
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return json({ error: "Invalid JSON body" }, 400);
+  }
+
+  const catalog =
+    payload && typeof payload === "object" && "catalog" in payload
+      ? (payload as { catalog: unknown }).catalog
+      : payload;
+
+  if (
+    !catalog ||
+    typeof catalog !== "object" ||
+    !Array.isArray((catalog as { products?: unknown }).products)
+  ) {
+    return json({ error: "Catalog must include a products array" }, 400);
+  }
+
+  try {
+    await ensureSchema(sql);
+    const rows = (await sql`
+      INSERT INTO "CatalogDocument" (id, data, updated_at)
+      VALUES (${CATALOG_ID}, ${JSON.stringify(catalog)}::jsonb, now())
+      ON CONFLICT (id) DO UPDATE
+        SET data = EXCLUDED.data, updated_at = now()
+      RETURNING updated_at
+    `) as { updated_at: string }[];
+
+    return json({ ok: true, updatedAt: rows[0]?.updated_at ?? null });
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : String(error) }, 500);
+  }
+}
+
+async function handleUpload(request: Request, env: Env) {
+  if (!isAuthorized(request, env)) return json({ error: "Unauthorized" }, 401);
+  if (!cloudinaryConfigured(env)) {
+    return json({ error: "Cloudinary credentials are not configured on the Worker" }, 503);
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return json({ error: "Expected multipart/form-data upload" }, 400);
+  }
+
+  const file = form.get("file");
+  if (!(file instanceof File)) return json({ error: "Missing file field" }, 400);
+  if (file.size === 0) return json({ error: "Uploaded file is empty" }, 400);
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return json({ error: "File is larger than 15 MB" }, 413);
+  }
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = "babycon";
+  const toSign = `folder=${folder}&timestamp=${timestamp}`;
+  const signature = await sha1Hex(`${toSign}${env.CLOUDINARY_API_SECRET}`);
+
+  const isVideo = file.type.startsWith("video/");
+  const endpoint = `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${isVideo ? "video" : "image"}/upload`;
+
+  const upload = new FormData();
+  upload.append("file", file, file.name || "upload");
+  upload.append("api_key", env.CLOUDINARY_API_KEY as string);
+  upload.append("timestamp", String(timestamp));
+  upload.append("folder", folder);
+  upload.append("signature", signature);
+
+  try {
+    const response = await fetch(endpoint, { method: "POST", body: upload });
+    const result = (await response.json()) as Record<string, unknown>;
+
+    if (!response.ok) {
+      return json(
+        {
+          error:
+            (result.error as { message?: string } | undefined)?.message ??
+            `Cloudinary responded with ${response.status}`,
+        },
+        502,
+      );
+    }
+
+    return json({
+      url: result.secure_url,
+      publicId: result.public_id,
+      width: result.width ?? null,
+      height: result.height ?? null,
+      format: result.format ?? null,
+      resourceType: result.resource_type ?? (isVideo ? "video" : "image"),
+      bytes: result.bytes ?? file.size,
+    });
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : String(error) }, 502);
+  }
+}
+
+export default {
+  async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/api/health" || url.pathname === "/api/health/") {
+      return handleHealth(env);
+    }
+
+    if (url.pathname === "/api/catalog") {
+      if (request.method === "GET") return handleGetCatalog(env);
+      return json({ error: "Method not allowed" }, 405, { allow: "GET" });
+    }
+
+    if (url.pathname === "/api/admin/catalog") {
+      if (request.method === "PUT" || request.method === "POST") {
+        return handleSaveCatalog(request, env);
+      }
+      if (request.method === "GET") return handleGetCatalog(env);
+      return json({ error: "Method not allowed" }, 405, { allow: "GET, PUT" });
+    }
+
+    if (url.pathname === "/api/upload") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, { allow: "POST" });
+      return handleUpload(request, env);
+    }
+
+    if (url.pathname.startsWith("/api/")) {
+      return json({ error: "Not found" }, 404);
+    }
+
+    return env.ASSETS.fetch(request);
+  },
+};

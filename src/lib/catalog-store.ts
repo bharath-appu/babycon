@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import rawCatalog from "../../data/catalog.json";
 import type { Banner, Category, Collection, ContactInfo, Faq, Testimonial } from "../types";
+import { ADMIN_CREDENTIALS } from "./auth-client";
 
 export type CatalogProduct = {
   id: string;
@@ -146,24 +147,112 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+function normalizeCatalog(parsed: Partial<CatalogData>): CatalogData {
+  const defaults = baseData();
+  return {
+    ...defaults,
+    ...parsed,
+    heroVideo: parsed.heroVideo ?? defaults.heroVideo,
+    heroPoster: parsed.heroPoster ?? defaults.heroPoster,
+    ageImages: parsed.ageImages?.length ? parsed.ageImages : defaults.ageImages,
+    contact: { ...defaults.contact, ...(parsed.contact ?? {}) },
+    trash: Array.isArray(parsed.trash) ? parsed.trash : [],
+  };
+}
+
 function readRaw(): CatalogData {
   try {
     const raw = localStorage.getItem(CATALOG_KEY);
     if (!raw) return baseData();
-    const parsed = JSON.parse(raw) as Partial<CatalogData>;
-    const defaults = baseData();
-    return {
-      ...defaults,
-      ...parsed,
-      heroVideo: parsed.heroVideo ?? defaults.heroVideo,
-      heroPoster: parsed.heroPoster ?? defaults.heroPoster,
-      ageImages: parsed.ageImages?.length ? parsed.ageImages : defaults.ageImages,
-      contact: { ...defaults.contact, ...(parsed.contact ?? {}) },
-      trash: Array.isArray(parsed.trash) ? parsed.trash : [],
-    };
+    return normalizeCatalog(JSON.parse(raw) as Partial<CatalogData>);
   } catch {
     return baseData();
   }
+}
+
+const REMOTE_TTL_MS = 60_000;
+let remotePromise: Promise<CatalogData | null> | null = null;
+let remoteFetchedAt = 0;
+
+async function fetchRemoteCatalog(): Promise<CatalogData | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6_000);
+    let response: Response;
+    try {
+      response = await fetch("/api/catalog", {
+        signal: controller.signal,
+        headers: { accept: "application/json" },
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!response.ok) return null;
+    const type = response.headers.get("content-type") ?? "";
+    if (!type.includes("application/json")) return null;
+    const payload = (await response.json()) as { catalog?: Partial<CatalogData> | null };
+    const catalog = payload?.catalog;
+    if (!catalog || !Array.isArray(catalog.products)) return null;
+    return normalizeCatalog(catalog);
+  } catch {
+    return null;
+  }
+}
+
+function loadRemoteCatalog(force = false): Promise<CatalogData | null> {
+  const now = Date.now();
+  if (!force && remotePromise && now - remoteFetchedAt < REMOTE_TTL_MS) return remotePromise;
+  remoteFetchedAt = now;
+  remotePromise = fetchRemoteCatalog();
+  return remotePromise;
+}
+
+async function publishCatalog(catalog: CatalogData): Promise<{ ok: boolean; status?: number }> {
+  try {
+    const response = await fetch("/api/admin/catalog", {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        "x-admin-password": ADMIN_CREDENTIALS.password,
+      },
+      body: JSON.stringify({ catalog }),
+    });
+    if (!response.ok) {
+      const message = await response.text().catch(() => "");
+      console.warn("[babycon] Neon publish failed", response.status, message.slice(0, 200));
+      window.dispatchEvent(
+        new CustomEvent("babycon:publish", { detail: { ok: false, status: response.status } }),
+      );
+      return { ok: false, status: response.status };
+    }
+    remotePromise = Promise.resolve(catalog);
+    remoteFetchedAt = Date.now();
+    window.dispatchEvent(new CustomEvent("babycon:publish", { detail: { ok: true } }));
+    return { ok: true };
+  } catch (error) {
+    console.warn("[babycon] Neon publish failed", error);
+    window.dispatchEvent(new CustomEvent("babycon:publish", { detail: { ok: false } }));
+    return { ok: false };
+  }
+}
+
+let publishTimer: number | undefined;
+let pendingPublish: CatalogData | null = null;
+
+function flushPublish() {
+  if (publishTimer !== undefined) {
+    window.clearTimeout(publishTimer);
+    publishTimer = undefined;
+  }
+  const next = pendingPublish;
+  pendingPublish = null;
+  if (next) void publishCatalog(next);
+}
+
+function queuePublish(catalog: CatalogData) {
+  pendingPublish = catalog;
+  if (publishTimer !== undefined) window.clearTimeout(publishTimer);
+  publishTimer = window.setTimeout(flushPublish, 600);
 }
 
 function mapStrings(value: unknown, mapper: (text: string) => string): unknown {
@@ -277,6 +366,18 @@ async function hydrate(data: CatalogData): Promise<CatalogData> {
 }
 
 export async function loadCatalog(): Promise<CatalogData> {
+  if (!localStorage.getItem(CATALOG_KEY)) {
+    const remote = await loadRemoteCatalog();
+    if (remote) {
+      const serialized = JSON.stringify(remote);
+      if (cacheData && cacheRaw === serialized) return cacheData;
+      const data = await hydrate(remote);
+      cacheRaw = serialized;
+      cacheData = data;
+      return data;
+    }
+  }
+
   const raw = readRaw();
   const serialized = JSON.stringify(raw);
   if (cacheData && cacheRaw === serialized) return cacheData;
@@ -293,11 +394,12 @@ function emit() {
 }
 
 export function saveCatalog(data: CatalogData) {
-  const persistable = mapStrings(clone(data), (text) => refByUrl.get(text) ?? text);
+  const persistable = mapStrings(clone(data), (text) => refByUrl.get(text) ?? text) as CatalogData;
   localStorage.setItem(CATALOG_KEY, JSON.stringify(persistable));
   cacheRaw = "";
   cacheData = null;
   emit();
+  queuePublish(persistable);
 }
 
 export async function resetCatalog() {
@@ -307,6 +409,9 @@ export async function resetCatalog() {
   cacheRaw = "";
   cacheData = null;
   emit();
+  pendingPublish = null;
+  flushPublish();
+  void publishCatalog(baseData());
 }
 
 function subscribe(listener: () => void) {
@@ -331,6 +436,25 @@ export function useCatalogVersion() {
 }
 
 export async function uploadMedia(file: File): Promise<string> {
+  try {
+    const form = new FormData();
+    form.append("file", file, file.name || "upload");
+    const response = await fetch("/api/upload", {
+      method: "POST",
+      headers: { "x-admin-password": ADMIN_CREDENTIALS.password },
+      body: form,
+    });
+    const type = response.headers.get("content-type") ?? "";
+    if (response.ok && type.includes("application/json")) {
+      const payload = (await response.json()) as { url?: string };
+      if (payload?.url) return payload.url;
+    } else if (response.status !== 404 && response.status !== 405) {
+      console.warn("[babycon] Cloudinary upload unavailable", response.status);
+    }
+  } catch (error) {
+    console.warn("[babycon] Cloudinary upload unavailable", error);
+  }
+
   const id = `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   await dbPut({
     id,

@@ -167,6 +167,7 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
   const [media, setMedia] = useState<MediaMeta[]>([]);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [dbStatus, setDbStatus] = useState<"checking" | "connected" | "offline">("checking");
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState("");
@@ -174,6 +175,31 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
   useEffect(() => {
     loadCatalog().then(setCatalog);
     listMedia().then(setMedia);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/health", { headers: { accept: "application/json" } })
+      .then(async (response) => {
+        const type = response.headers.get("content-type") ?? "";
+        if (!response.ok || !type.includes("application/json")) throw new Error("offline");
+        const payload = (await response.json()) as { database?: { reachable?: boolean } };
+        if (alive) setDbStatus(payload?.database?.reachable ? "connected" : "offline");
+      })
+      .catch(() => {
+        if (alive) setDbStatus("offline");
+      });
+
+    const onPublish = (event: Event) => {
+      const detail = (event as CustomEvent<{ ok?: boolean }>).detail;
+      setDbStatus(detail?.ok ? "connected" : "offline");
+      if (detail?.ok === false) setToast("Saved locally · cloud sync failed");
+    };
+    window.addEventListener("babycon:publish", onPublish);
+    return () => {
+      alive = false;
+      window.removeEventListener("babycon:publish", onPublish);
+    };
   }, []);
 
   useEffect(() => {
@@ -491,6 +517,23 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
             <h1 className="truncate text-xl font-semibold capitalize text-plum">{section}</h1>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            <span
+              title="Neon Postgres + Cloudinary status"
+              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold sm:flex ${
+                dbStatus === "connected"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : dbStatus === "offline"
+                    ? "border-amber-200 bg-amber-50 text-amber-700"
+                    : "border-line bg-white text-mauve"
+              }`}
+            >
+              <span
+                className={`size-1.5 rounded-full ${
+                  dbStatus === "connected" ? "bg-emerald-500" : dbStatus === "offline" ? "bg-amber-500" : "bg-mauve/40"
+                }`}
+              />
+              {dbStatus === "connected" ? "Cloud connected" : dbStatus === "offline" ? "Local only" : "Checking…"}
+            </span>
             {savedAt ? (
               <span className="hidden items-center gap-1 text-[11px] text-mauve sm:flex">
                 <Check className="size-3.5 text-cerulean" /> Saved {savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
