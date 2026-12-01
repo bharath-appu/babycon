@@ -14,6 +14,9 @@
 - Fixed Cloudflare 403: user updated Cloudflare API token permissions (Workers Scripts:Edit).
 - Fixed live 500 on all pages: disabled `cacheComponents` in `next.config.ts` and removed `export const instant = false` from all routes (Next 16 prerender validation conflict in Cloudflare runtime).
 - Removed temporary diagnostic steps from `.github/workflows/deploy-cloudflare.yml`.
+- Fixed intermittent live 500/503: Neon queries now use fetch mode on Workers (`neonConfig.poolQueryViaFetch = true`).
+- Added edge caching: `worker.ts` caches anonymous public catalog pages for 5 minutes; `public/_headers` caches static assets; `wrangler.jsonc` uses `worker.ts`.
+- Verified edge cache: first request `x-babycon-cache: miss`, second `hit`; 100 rapid product requests = 0 failures; admin login still works.
 - Local `npm run build` passes after changes.
 
 ## Notes
