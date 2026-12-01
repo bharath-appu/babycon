@@ -1,0 +1,50 @@
+name: Deploy to Cloudflare Workers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Build and deploy with OpenNext Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          NEXTAUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+        run: |
+          npx opennextjs-cloudflare build
+          npx opennextjs-cloudflare deploy
+
+      - name: Sync Worker runtime secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("/tmp/secrets.json", JSON.stringify({
+              DATABASE_URL: process.env.DATABASE_URL,
+              AUTH_SECRET: process.env.AUTH_SECRET,
+              NEXTAUTH_SECRET: process.env.AUTH_SECRET
+            }));
+          '
+          npx wrangler secret bulk /tmp/secrets.json
+          rm -f /tmp/secrets.json

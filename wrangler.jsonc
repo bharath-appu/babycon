@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "account_id": "b9bbf11d34e1c39e0ec3d2359f159414",
+  "name": "babycon",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "AUTH_TRUST_HOST": "true",
+    "AUTH_URL": "https://babycon.demo862k7.workers.dev",
+    "NEXTAUTH_URL": "https://babycon.demo862k7.workers.dev",
+    "NEXT_PUBLIC_APP_URL": "https://babycon.demo862k7.workers.dev",
+    "NEXT_PUBLIC_STORE_NAME": "Babycon"
+  }
+}
