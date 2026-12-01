@@ -36,15 +36,20 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
+          base=https://babycon.demo862k7.workers.dev
           npx wrangler tail babycon --format json > /tmp/tail.log 2>&1 &
           sleep 8
-          for p in /shop /products/muslin-cloth-1 /admin/customers /admin/coupons; do
-            curl -s -o /dev/null "https://babycon.demo862k7.workers.dev$p"
+          csrf=$(curl -s -c /tmp/jar "$base/api/auth/csrf" | node -pe 'JSON.parse(require("fs").readFileSync(0)).csrfToken')
+          curl -s -o /dev/null -b /tmp/jar -c /tmp/jar -X POST "$base/api/auth/callback/staff" \
+            --data-urlencode "csrfToken=$csrf" --data-urlencode "email=admin@babycon.in" \
+            --data-urlencode "password=BabyconAdmin2026!" --data-urlencode "callbackUrl=$base/admin"
+          for p in /shop /products/muslin-cloth-1 /admin/content /admin/analytics /admin/settings; do
+            curl -s -o /dev/null -b /tmp/jar "$base$p"
             sleep 1
           done
           sleep 8
           pkill -f "wrangler tail" || true
-          head -c 20000 /tmp/tail.log
+          head -c 30000 /tmp/tail.log
 
       - name: Sync Worker runtime secrets
         env:
