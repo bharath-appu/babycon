@@ -651,6 +651,36 @@ export function Home() {
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {collections.slice(0, 4).map((collection) => (
+            <Link key={collection.id} to={`/collections/${collection.slug}`} className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-blush shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl">
+              {collection.image ? (
+                <img src={assetUrl(collection.image)} alt={collection.name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              ) : null}
+              <span className="absolute inset-0 bg-gradient-to-t from-plum/80 via-plum/10 to-transparent" />
+              <span className="absolute inset-x-0 bottom-0 p-4 text-white">
+                <span className="text-[9px] uppercase tracking-[0.16em] text-white/70">{collection.eyebrow ?? "Collection"}</span>
+                <span className="mt-0.5 block font-display text-xl">{collection.name}</span>
+                <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/80">
+                  Explore <ArrowUpRight className="size-3.5 transition group-hover:translate-x-0.5" />
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Our Explorer - inline video cards */}
+      <section className="container-x pb-12">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="section-kicker">Our explorer</span>
+            <h2 className="mt-2 text-[32px] text-plum sm:text-[40px]">Discover in motion</h2>
+          </div>
+          <Link to="/shop" className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
+            View all <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {collections.slice(0, 4).map((collection) => (
             <CollectionVideoCard key={collection.id} collection={collection} />
           ))}
         </div>
