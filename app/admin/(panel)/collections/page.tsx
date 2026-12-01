@@ -10,7 +10,6 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { Input } from "@/components/ui/input";
 import { updateCollectionAction } from "../actions";
 
-export const instant = false;
 export const metadata: Metadata = { title: "Collections", description: "Curate Babycon collections." };
 
 type Props = { searchParams: Promise<{ saved?: string; error?: string }> };

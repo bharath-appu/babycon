@@ -29,7 +29,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export const instant = false;
 
 export const metadata: Metadata = {
   title: "Dashboard",

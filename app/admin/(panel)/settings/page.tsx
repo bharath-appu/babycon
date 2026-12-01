@@ -9,7 +9,6 @@ import { FormField, textareaClass } from "@/components/admin/form-field";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { updateSiteSettingAction } from "../actions";
 
-export const instant = false;
 export const metadata: Metadata = { title: "Settings", description: "Babycon site settings." };
 
 type Props = { searchParams: Promise<{ saved?: string; error?: string }> };

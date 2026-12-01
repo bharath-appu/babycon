@@ -4,7 +4,6 @@ import { StoreProviders } from "@/components/store/store-providers";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getActiveCategories, getAllCollections } from "@/lib/catalog";
 
-export const instant = false;
 
 const base = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 

@@ -17,7 +17,6 @@ import {
   updateHomepageSectionAction,
 } from "../actions";
 
-export const instant = false;
 export const metadata: Metadata = { title: "Content", description: "Edit Babycon banners, homepage sections and FAQs." };
 
 type Props = { searchParams: Promise<{ saved?: string; error?: string }> };

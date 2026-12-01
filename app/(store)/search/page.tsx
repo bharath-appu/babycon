@@ -4,7 +4,6 @@ import { Search, Sparkles } from "lucide-react";
 import { getShopProducts } from "@/lib/catalog";
 import { ProductGrid } from "@/components/product/product-grid";
 
-export const instant = false;
 export const metadata: Metadata = { title: "Search", robots: { index: false, follow: true } };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

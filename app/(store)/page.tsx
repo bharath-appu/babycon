@@ -10,7 +10,6 @@ import {
 import { ProductGrid } from "@/components/product/product-grid";
 import { HeroVideo } from "@/components/home/hero-video";
 
-export const instant = false;
 
 export default async function HomePage() {
   const [{ banners, testimonials, faqs }, collections, products, newProducts] = await Promise.all([

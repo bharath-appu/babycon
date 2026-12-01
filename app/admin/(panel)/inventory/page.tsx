@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { adjustInventoryAction } from "../actions";
 
-export const instant = false;
 export const metadata: Metadata = { title: "Inventory", description: "Restock and adjust Babycon inventory." };
 
 type Props = { searchParams: Promise<{ saved?: string; error?: string }> };

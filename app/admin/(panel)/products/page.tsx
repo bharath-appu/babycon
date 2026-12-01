@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { ArrowUpRight, Package, Search } from "lucide-react";
@@ -26,7 +26,6 @@ import {
   toggleProductFeaturedAction,
 } from "../actions";
 
-export const instant = false;
 
 export const metadata: Metadata = {
   title: "Products",
@@ -102,7 +101,7 @@ export default async function AdminProductsPage({
       <AdminPageHeader
         eyebrow="Catalog"
         title="Products"
-        description="Every piece in the studio â€” search by name or SKU, then open a product to edit its details, pricing and visibility."
+        description="Every piece in the studio — search by name or SKU, then open a product to edit its details, pricing and visibility."
       >
         <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[9px] uppercase tracking-[0.14em] text-ink/60">
           <Package className="size-3 text-clay" aria-hidden />
@@ -124,7 +123,7 @@ export default async function AdminProductsPage({
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Search by product name or SKUâ€¦"
+            placeholder="Search by product name or SKU…"
             aria-label="Search products"
             className="h-9 rounded-md border-line bg-white pl-9 text-[12.5px]"
           />
@@ -133,7 +132,7 @@ export default async function AdminProductsPage({
           <SubmitButton
             variant="outline"
             size="lg"
-            pendingText="Searchingâ€¦"
+            pendingText="Searching…"
             className="h-9 border-line bg-white px-4 text-[10px] uppercase tracking-[0.14em]"
           >
             Search
@@ -150,7 +149,7 @@ export default async function AdminProductsPage({
       </form>
 
       <AdminSection
-        title={query ? `Results for â€œ${query}â€` : "All products"}
+        title={query ? `Results for “${query}”` : "All products"}
         description={
           query
             ? `${total} matching product${total === 1 ? "" : "s"}.`
@@ -352,7 +351,7 @@ export default async function AdminProductsPage({
           Showing {pageProducts.length} of {total} products.
         </span>
         <span className="uppercase tracking-[0.14em]">
-          Prices in INR Â· Asia/Kolkata
+          Prices in INR · Asia/Kolkata
         </span>
       </div>
     </div>

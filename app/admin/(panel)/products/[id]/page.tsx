@@ -25,7 +25,6 @@ import {
   updateProductAction,
 } from "../../actions";
 
-export const instant = false;
 
 export const metadata: Metadata = {
   title: "Edit product",

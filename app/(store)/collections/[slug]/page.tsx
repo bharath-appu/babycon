@@ -7,7 +7,6 @@ import { getCollectionBySlug, getShopProducts } from "@/lib/catalog";
 import { ProductGrid } from "@/components/product/product-grid";
 import { SortSelect } from "@/components/product/sort-select";
 
-export const instant = false;
 type Props = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;

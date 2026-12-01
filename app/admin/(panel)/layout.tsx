@@ -8,7 +8,6 @@ import { Logo } from "@/components/brand/logo";
 import { initials } from "@/lib/format";
 import { signOutAction } from "../actions";
 
-export const instant = false;
 
 const STAFF_ROLES = new Set<Role>(["ADMIN", "VIEWER"]);
 

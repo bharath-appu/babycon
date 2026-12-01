@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { toDateTimeLocalValue } from "@/components/admin/datetime";
 import { createCouponAction, toggleCouponAction, updateCouponAction } from "../actions";
 
-export const instant = false;
 export const metadata: Metadata = { title: "Coupons", description: "Create and manage Babycon coupons." };
 
 type Props = { searchParams: Promise<{ saved?: string; error?: string }> };

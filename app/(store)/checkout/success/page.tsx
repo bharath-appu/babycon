@@ -12,7 +12,6 @@ import type { PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { formatINR } from "@/lib/format";
 
-export const instant = false;
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/table";
 import { firstParam, parsePageParam } from "../_lib/params";
 
-export const instant = false;
 
 export const metadata: Metadata = {
   title: "Customers",

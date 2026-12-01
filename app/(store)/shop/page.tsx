@@ -5,7 +5,6 @@ import { getActiveCategories, getAllCollections, getShopProducts } from "@/lib/c
 import { ProductGrid } from "@/components/product/product-grid";
 import { SortSelect } from "@/components/product/sort-select";
 
-export const instant = false;
 export const metadata: Metadata = {
   title: "Shop",
   description: "Shop premium baby essentials from Babycon — soft muslin, gentle cottons and heirloom-quality pieces.",

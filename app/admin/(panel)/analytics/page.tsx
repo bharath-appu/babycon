@@ -9,7 +9,6 @@ import { AdminSection } from "@/components/admin/admin-section";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-export const instant = false;
 export const metadata: Metadata = { title: "Analytics", description: "Babycon revenue and catalog performance." };
 
 export default async function AnalyticsPage() {

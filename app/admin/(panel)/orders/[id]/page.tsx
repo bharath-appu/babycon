@@ -43,7 +43,6 @@ import {
   updatePaymentStatusAction,
 } from "../../actions";
 
-export const instant = false;
 
 export const metadata: Metadata = {
   title: "Order detail",

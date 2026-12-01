@@ -13,7 +13,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const instant = false;
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "Pending",
