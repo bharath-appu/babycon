@@ -2,7 +2,7 @@ name: Deploy Vite site to Worker
 
 on:
   push:
-    branches: [vite-worker]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
