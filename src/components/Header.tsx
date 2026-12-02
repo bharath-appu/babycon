@@ -14,15 +14,7 @@ import {
 import { api } from "../lib/api";
 import type { Category, Collection } from "../types";
 import { useShop } from "../store/shop";
-import { useCatalogVersion } from "../lib/catalog-store";
-
-const ageLinks = [
-  { label: "Newborn to 3 Months", href: "/collections/new-born-essentials" },
-  { label: "3 – 6 Months", href: "/shop?sort=newest" },
-  { label: "6 – 12 Months", href: "/shop?sort=newest" },
-  { label: "1 – 2 Years", href: "/shop?sort=newest" },
-  { label: "2+ Years", href: "/shop?sort=newest" },
-];
+import { defaultAgeGroups, loadCatalog, useCatalogVersion } from "../lib/catalog-store";
 
 const iconClass =
   "relative flex size-9 items-center justify-center rounded-full text-navy transition-colors hover:bg-blush hover:text-berry";
@@ -35,6 +27,7 @@ export function Header() {
   const navigate = useNavigate();
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [ageGroups, setAgeGroups] = useState(defaultAgeGroups);
   const [open, setOpen] = useState(false);
   const [mega, setMega] = useState(false);
   const [query, setQuery] = useState("");
@@ -44,6 +37,9 @@ export function Header() {
   useEffect(() => {
     api<Category[]>("/api/categories").then(setCategories).catch(() => undefined);
     api<Collection[]>("/api/collections").then(setCollections).catch(() => undefined);
+    loadCatalog()
+      .then((catalog) => setAgeGroups(catalog.ageGroups ?? defaultAgeGroups))
+      .catch(() => setAgeGroups(defaultAgeGroups));
   }, [catalogVersion]);
 
   useEffect(() => {
@@ -100,8 +96,8 @@ export function Header() {
                     <div>
                       <p className="eyebrow text-cerulean">Shop by age</p>
                       <ul className="mt-3 space-y-2">
-                        {ageLinks.map((item) => (
-                          <li key={item.label}>
+                        {ageGroups.map((item) => (
+                          <li key={item.id}>
                             <Link to={item.href} className="text-sm text-navy/75 hover:text-berry">
                               {item.label}
                             </Link>
@@ -236,8 +232,8 @@ export function Header() {
               <Sparkles className="size-3.5" /> Shop by age
             </p>
             <ul className="mt-2">
-              {ageLinks.map((item) => (
-                <li key={item.label}>
+              {ageGroups.map((item) => (
+                <li key={item.id}>
                   <Link to={item.href} onClick={() => setOpen(false)} className="block border-b border-line py-3 text-sm text-navy">
                     {item.label}
                   </Link>

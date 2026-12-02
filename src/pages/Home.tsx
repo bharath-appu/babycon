@@ -21,7 +21,7 @@ import { api } from "../lib/api";
 import type { ContactInfo, HomeData } from "../types";
 import { ProductCard } from "../components/ProductCard";
 import { assetUrl } from "../lib/assets";
-import { loadCatalog, useCatalogVersion } from "../lib/catalog-store";
+import { loadCatalog, useCatalogVersion, defaultAgeGroups } from "../lib/catalog-store";
 
 const fallbackImages = [
   "/images/collections/collection-size-0-6m.jpg",
@@ -29,22 +29,6 @@ const fallbackImages = [
   "/images/collections/collection-baby-girl.jpg",
   "/images/collections/collection-baby-boy.jpg",
   "/images/collections/collection-accessories.jpg",
-];
-
-const defaultAgeImages = [
-  "/images/ages/south-nb-3m.jpg",
-  "/images/ages/south-3-6m.jpg",
-  "/images/ages/south-6-12m.jpg",
-  "/images/ages/south-1-2y.jpg",
-  "/images/ages/south-2-3y.jpg",
-];
-
-const ageLabels = [
-  { label: "NB – 3M", sub: "Newborn", href: "/collections/new-born-essentials" },
-  { label: "3 – 6 M", sub: "Little rolls", href: "/shop?sort=newest" },
-  { label: "6 – 12 M", sub: "Sitting up", href: "/shop?sort=newest" },
-  { label: "1 – 2 Y", sub: "First steps", href: "/shop?sort=newest" },
-  { label: "2 – 3 Y", sub: "Toddler days", href: "/shop?sort=newest" },
 ];
 
 const highlights = [
@@ -327,7 +311,7 @@ export function Home() {
   const [data, setData] = useState<HomeData | null>(null);
   const [heroVideo, setHeroVideo] = useState("/videos/hero.mp4");
   const [heroPoster, setHeroPoster] = useState("/images/banners/hero-1.jpg");
-  const [ageImages, setAgeImages] = useState(defaultAgeImages);
+  const [ageGroups, setAgeGroups] = useState(defaultAgeGroups);
   const [contact, setContact] = useState<ContactInfo>(defaultContact);
   const catalogVersion = useCatalogVersion();
 
@@ -339,7 +323,7 @@ export function Home() {
     loadCatalog().then((catalog) => {
       setHeroVideo(catalog.heroVideo || "/videos/hero.mp4");
       setHeroPoster(catalog.heroPoster || "/images/banners/hero-1.jpg");
-      setAgeImages(catalog.ageImages?.length ? catalog.ageImages : defaultAgeImages);
+      setAgeGroups(catalog.ageGroups ?? defaultAgeGroups);
     });
   }, [catalogVersion]);
 
@@ -347,9 +331,9 @@ export function Home() {
   const collections = data?.collections ?? [];
   const top = data?.topSelling ?? [];
   const banners = data?.banners ?? [];
-  const ages = ageLabels.map((age, index) => ({
+  const ages = ageGroups.map((age, index) => ({
     ...age,
-    image: ageImages[index] ?? defaultAgeImages[index],
+    image: age.image || defaultAgeGroups[index]?.image || defaultAgeGroups[0].image,
   }));
   const heroArt = banners[2]?.image ?? collections[0]?.image ?? "/images/banners/editorial-girl.jpg";
 
@@ -402,40 +386,42 @@ export function Home() {
   return (
     <>
       {/* Age strip */}
-      <section className="container-x pt-4">
-        <div className="surface soft-panel overflow-hidden px-4 py-5 sm:px-7 sm:py-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <span className="section-kicker">Find their fit</span>
-              <h2 className="mt-2 text-[22px] text-plum sm:text-[28px]">Shop by age</h2>
-            </div>
-            <Link to="/shop" className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
-              All sizes <ArrowUpRight className="size-3.5" />
-            </Link>
-          </div>
-          <div className="no-scrollbar flex gap-3 overflow-x-auto sm:justify-between sm:gap-4">
-            {ages.map((age) => (
-              <Link
-                key={age.label}
-                to={age.href}
-                className="group flex w-[86px] shrink-0 flex-col items-center text-center sm:w-auto sm:flex-1"
-              >
-                <span className="relative block size-[72px] rounded-full p-[3px] transition duration-500 group-hover:scale-105 sm:size-[88px]">
-                  <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,#f2d9e3,#0677a1,#78244c,#f2d9e3)] opacity-80 transition group-hover:opacity-100" />
-                  <img
-                    src={assetUrl(age.image)}
-                    alt={age.label}
-                    loading="lazy"
-                    className="relative size-full rounded-full border-[3px] border-white object-cover shadow-sm"
-                  />
-                </span>
-                <span className="mt-2 text-[10px] font-bold uppercase tracking-[0.1em] text-plum sm:text-[11px]">{age.label}</span>
-                <span className="text-[9px] text-mauve sm:text-[10px]">{age.sub}</span>
+      {ages.length > 0 ? (
+        <section className="container-x pt-4">
+          <div className="surface soft-panel overflow-hidden px-4 py-5 sm:px-7 sm:py-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <span className="section-kicker">Find their fit</span>
+                <h2 className="mt-2 text-[22px] text-plum sm:text-[28px]">Shop by age</h2>
+              </div>
+              <Link to="/shop" className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
+                All sizes <ArrowUpRight className="size-3.5" />
               </Link>
-            ))}
+            </div>
+            <div className="no-scrollbar flex gap-3 overflow-x-auto sm:justify-between sm:gap-4">
+              {ages.map((age) => (
+                <Link
+                  key={age.id}
+                  to={age.href}
+                  className="group flex w-[86px] shrink-0 flex-col items-center text-center sm:w-auto sm:flex-1"
+                >
+                  <span className="relative block size-[72px] rounded-full p-[3px] transition duration-500 group-hover:scale-105 sm:size-[88px]">
+                    <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,#f2d9e3,#0677a1,#78244c,#f2d9e3)] opacity-80 transition group-hover:opacity-100" />
+                    <img
+                      src={assetUrl(age.image)}
+                      alt={age.label}
+                      loading="lazy"
+                      className="relative size-full rounded-full border-[3px] border-white object-cover shadow-sm"
+                    />
+                  </span>
+                  <span className="mt-2 text-[10px] font-bold uppercase tracking-[0.1em] text-plum sm:text-[11px]">{age.label}</span>
+                  {age.sub ? <span className="text-[9px] text-mauve sm:text-[10px]">{age.sub}</span> : null}
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {/* Hero */}
       <section className="container-x pt-5">

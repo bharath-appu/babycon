@@ -37,6 +37,7 @@ import {
 import { assetUrl } from "../lib/assets";
 import { authClient } from "../lib/auth-client";
 import {
+  defaultAgeGroups,
   defaultContact,
   listMedia,
   loadCatalog,
@@ -45,6 +46,7 @@ import {
   resetCatalog,
   saveCatalog,
   uploadMedia,
+  type AgeGroup,
   type CatalogData,
   type CatalogProduct,
   type TrashItem,
@@ -70,11 +72,11 @@ const sections: { key: Section; label: string; icon: typeof LayoutDashboard }[] 
   { key: "products", label: "Products", icon: Package },
   { key: "categories", label: "Categories", icon: FolderTree },
   { key: "collections", label: "Collections", icon: Layers },
-  { key: "media", label: "Media library", icon: ImageIcon },
-  { key: "content", label: "Content", icon: MessageSquare },
-  { key: "orders", label: "Orders", icon: ShoppingBag },
-  { key: "settings", label: "Settings", icon: Save },
-  { key: "trash", label: "Trash", icon: Trash2 },
+  { key: "media", label: "Photos & videos", icon: ImageIcon },
+  { key: "content", label: "Home page content", icon: MessageSquare },
+  { key: "orders", label: "Orders & subscribers", icon: ShoppingBag },
+  { key: "settings", label: "Store settings", icon: Save },
+  { key: "trash", label: "Recently deleted", icon: Trash2 },
 ];
 
 type TrashEntry = { kind: TrashKind; label: string; data: unknown };
@@ -83,7 +85,7 @@ type TrashManyHandler = (entries: TrashEntry[]) => void;
 
 const contentTabs = [
   { key: "banners", label: "Banners", icon: ImageIcon },
-  { key: "testimonials", label: "Testimonials", icon: MessageSquare },
+  { key: "testimonials", label: "Reviews", icon: MessageSquare },
   { key: "faqs", label: "FAQs", icon: HelpCircle },
 ] as const;
 
@@ -113,8 +115,8 @@ export function Admin() {
 }
 
 function AdminGate() {
-  const [email, setEmail] = useState("babycon.clothing@gmail.com");
-  const [password, setPassword] = useState("Ani2508*");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -142,11 +144,11 @@ function AdminGate() {
         <div className="mt-6 space-y-3">
           <label className="block text-xs font-semibold text-navy/70">
             Email
-            <input value={email} onChange={(event) => setEmail(event.target.value)} className="field mt-1" type="email" required />
+            <input value={email} onChange={(event) => setEmail(event.target.value)} className="field mt-1" type="email" autoComplete="username" required />
           </label>
           <label className="block text-xs font-semibold text-navy/70">
             Password
-            <input value={password} onChange={(event) => setPassword(event.target.value)} className="field mt-1" type="password" required />
+            <input value={password} onChange={(event) => setPassword(event.target.value)} className="field mt-1" type="password" autoComplete="current-password" required />
           </label>
           {error ? <p className="rounded-lg bg-berry/10 px-3 py-2 text-xs text-berry">{error}</p> : null}
           <button disabled={busy} className="btn btn-primary w-full">
@@ -423,11 +425,12 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
               });
               notify("Hero poster updated");
             }}
-            onAgeImage={(index, ref) => {
+            onAgeGroups={(groups) => {
               update((draft) => {
-                draft.ageImages[index] = ref;
+                draft.ageGroups = groups;
+                draft.ageImages = groups.map((group) => group.image);
               });
-              notify("Age image updated");
+              notify("Shop by age circles saved");
             }}
             onReset={async () => {
               if (!window.confirm("Reset all admin edits and uploaded media? This cannot be undone.")) return;
@@ -525,7 +528,9 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
           </button>
           <div className="min-w-0">
             <p className="eyebrow text-cerulean">Babycon studio</p>
-            <h1 className="truncate text-xl font-semibold capitalize text-plum">{section}</h1>
+            <h1 className="truncate text-xl font-semibold text-plum">
+              {sections.find((item) => item.key === section)?.label ?? section}
+            </h1>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <span
@@ -652,13 +657,15 @@ function Dashboard({
         })}
       </div>
 
-      <Panel title="Studio shortcuts" subtitle="Everything on the storefront is editable from here.">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Panel title="Studio shortcuts" subtitle="Choose a task to update the storefront. Changes are saved automatically.">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { label: "Add a product", section: "products" as Section, icon: Plus },
-            { label: "Upload media", section: "media" as Section, icon: Upload },
-            { label: "Edit banners", section: "content" as Section, icon: ImageIcon },
+            { label: "Upload photos or videos", section: "media" as Section, icon: Upload },
+            { label: "Edit home page banners", section: "content" as Section, icon: ImageIcon },
             { label: "Change hero video", section: "settings" as Section, icon: FileVideo },
+            { label: "Add or edit age circles", section: "settings" as Section, icon: Layers },
+            { label: "Change contact details", section: "settings" as Section, icon: Mail },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -1530,7 +1537,7 @@ function MediaLibrary({
 
   return (
     <div className="space-y-6">
-      <Panel title="Upload media" subtitle="Images and videos are stored in this browser and can be used anywhere in the store.">
+      <Panel title="Upload photos & videos" subtitle="Upload once, then use the file anywhere in the store. Large files are stored in Cloudinary.">
         <label
           onDragOver={(event) => {
             event.preventDefault();
@@ -1612,7 +1619,7 @@ function ContentEditor({
   };
 
   return (
-    <Panel title="Storefront content" subtitle="Banners, testimonials and FAQs shown on the home page.">
+    <Panel title="Home page content" subtitle="Edit the banners, customer reviews and FAQs shown on the home page.">
       <div className="mb-5 flex gap-1 rounded-full bg-[#f4ede9] p-1">
         {contentTabs.map((item) => {
           const Icon = item.icon;
@@ -1777,7 +1784,7 @@ function ContactPanel({ contact, onSave }: { contact: ContactInfo; onSave: (cont
   const set = (key: keyof ContactInfo, value: string) => setDraft((current) => ({ ...current, [key]: value }));
 
   return (
-    <Panel title="Connect with customers" subtitle="These links appear in the storefront footer, contact section and WhatsApp button.">
+    <Panel title="Contact details" subtitle="These appear in the footer, contact section and WhatsApp button. Edit them, then click Save.">
       <div className="grid gap-3 sm:grid-cols-2">
         <AdminField label="Email">
           <input className="field" type="email" value={draft.email} onChange={(event) => set("email", event.target.value)} />
@@ -1985,7 +1992,7 @@ function Settings({
   onContact,
   onHero,
   onPoster,
-  onAgeImage,
+  onAgeGroups,
   onReset,
 }: {
   catalog: CatalogData;
@@ -1996,11 +2003,10 @@ function Settings({
   onContact: (contact: ContactInfo) => void;
   onHero: (ref: string) => void;
   onPoster: (ref: string) => void;
-  onAgeImage: (index: number, ref: string) => void;
+  onAgeGroups: (groups: AgeGroup[]) => void;
   onReset: () => void;
 }) {
   const videos = media.filter((item) => item.type.startsWith("video"));
-  const ageNames = ["Newborn", "3–6 months", "6–12 months", "1–2 years", "2–3 years"];
 
   function exportCatalog() {
     const blob = new Blob([JSON.stringify(catalog, null, 2)], { type: "application/json" });
@@ -2014,8 +2020,28 @@ function Settings({
 
   return (
     <div className="space-y-6">
+      <Panel title="How to update your store" subtitle="Everything on this page changes what customers see on the live storefront.">
+        <div className="grid gap-3 text-xs sm:grid-cols-3">
+          <div className="rounded-xl bg-[#fbf8f6] p-3">
+            <p className="font-bold text-navy">1. Contact details</p>
+            <p className="mt-1 leading-relaxed text-mauve">Phone, email, address, WhatsApp and social links. Edit them, then click <strong className="text-navy">Save contact links</strong>.</p>
+          </div>
+          <div className="rounded-xl bg-[#fbf8f6] p-3">
+            <p className="font-bold text-navy">2. Home page look</p>
+            <p className="mt-1 leading-relaxed text-mauve">Change the hero video, cover photo and the round <strong className="text-navy">Shop by age</strong> photos.</p>
+          </div>
+          <div className="rounded-xl bg-[#fbf8f6] p-3">
+            <p className="font-bold text-navy">3. Shop by age circles</p>
+            <p className="mt-1 leading-relaxed text-mauve">Add a new circle, rename it, change its link or delete it. Click <strong className="text-navy">Save age circles</strong> when finished.</p>
+          </div>
+        </div>
+        <p className="mt-3 text-[11px] leading-relaxed text-mauve">
+          Changes are saved to Neon and normally appear on the live site within a few seconds.
+        </p>
+      </Panel>
+
       <ContactPanel contact={contact} onSave={onContact} />
-      <Panel title="Hero video" subtitle="Choose an uploaded video or use the bundled default.">
+      <Panel title="Home page video (hero)" subtitle="Choose an uploaded video or keep the bundled default. This plays at the top of the home page.">
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => onHero("/videos/hero.mp4")}
@@ -2033,14 +2059,15 @@ function Settings({
             </button>
           ))}
         </div>
+        <p className="mt-3 text-[11px] text-mauve">Upload new videos in Photos &amp; videos, then come back here to select one.</p>
       </Panel>
 
-      <Panel title="Hero poster" subtitle="Shown while the video loads and on slower connections.">
+      <Panel title="Home page cover photo" subtitle="Shown while the hero video loads and on slower connections.">
         <div className="flex flex-wrap items-center gap-4">
           <img src={displayUrl(catalog.heroPoster)} alt="Current hero poster" className="h-24 w-40 rounded-xl object-cover" />
           <div>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#e7ded9] bg-white px-4 py-2 text-xs font-bold text-berry hover:bg-blush">
-              <Upload className="size-3.5" /> Upload poster
+              <Upload className="size-3.5" /> Upload cover photo
               <input
                 type="file"
                 accept="image/*"
@@ -2051,43 +2078,27 @@ function Settings({
                 }}
               />
             </label>
-            <p className="mt-2 text-[10px] text-mauve">Use a wide photo for the best result.</p>
+            <p className="mt-2 text-[10px] text-mauve">Use a wide photo for the best result. Changes save automatically.</p>
           </div>
         </div>
       </Panel>
 
-      <Panel title="Age circle photos" subtitle="These five photos appear in the age strip on the home page.">
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {ageNames.map((name, index) => (
-            <div key={name} className="rounded-xl border border-[#eee5e1] p-2.5 text-center">
-              <img src={displayUrl(catalog.ageImages[index] ?? "")} alt={name} className="aspect-square w-full rounded-full object-cover" />
-              <p className="mt-2 text-[10px] font-bold text-navy">{name}</p>
-              <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-[10px] font-bold text-berry hover:underline">
-                <Upload className="size-3" /> Change
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (event) => {
-                    const file = event.target.files?.[0];
-                    if (file) onAgeImage(index, await upload(file));
-                  }}
-                />
-              </label>
-            </div>
-          ))}
-        </div>
-      </Panel>
+      <AgeCirclesPanel
+        ageGroups={catalog.ageGroups ?? defaultAgeGroups}
+        displayUrl={displayUrl}
+        upload={upload}
+        onSave={onAgeGroups}
+      />
 
-      <Panel title="Store details" subtitle="Shown across the storefront footer.">
+      <Panel title="Store details" subtitle="These come from Contact details above and appear in the storefront footer.">
         <div className="grid gap-3 text-xs text-mauve sm:grid-cols-3">
-          <div className="rounded-xl bg-[#fbf8f6] p-3"><p className="font-bold text-navy">Location</p><p className="mt-1">Erode, Tamil Nadu, India – 638311</p></div>
-          <div className="rounded-xl bg-[#fbf8f6] p-3"><p className="font-bold text-navy">Email</p><p className="mt-1">babycon.clothing@gmail.com</p></div>
-          <div className="rounded-xl bg-[#fbf8f6] p-3"><p className="font-bold text-navy">Phone</p><p className="mt-1">+91 95979 58497</p></div>
+          <div className="rounded-xl bg-[#fbf8f6] p-3"><p className="font-bold text-navy">Location</p><p className="mt-1">{contact.address}</p></div>
+          <div className="rounded-xl bg-[#fbf8f6] p-3"><p className="font-bold text-navy">Email</p><p className="mt-1 break-all">{contact.email}</p></div>
+          <div className="rounded-xl bg-[#fbf8f6] p-3"><p className="font-bold text-navy">Phone</p><p className="mt-1">{contact.phone}</p></div>
         </div>
       </Panel>
 
-      <Panel title="Data tools" subtitle="This studio runs entirely in your browser.">
+      <Panel title="Backup and reset" subtitle="Download a copy of your catalog or start again from the original demo content.">
         <div className="flex flex-wrap gap-2">
           <button onClick={exportCatalog} className="btn btn-outline h-10 px-5 text-xs"><Download className="size-4" /> Export catalog JSON</button>
           <button onClick={onReset} className="btn h-10 border border-berry/30 bg-berry/10 px-5 text-xs text-berry hover:bg-berry/20">
@@ -2095,10 +2106,166 @@ function Settings({
           </button>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-mauve">
-          Edits are saved to localStorage and uploads to IndexedDB on this device. They are not synced to other visitors.
+          Catalog edits are published to Neon for every visitor. Photos and videos upload to Cloudinary; if Cloudinary is unavailable, they stay in this browser.
         </p>
       </Panel>
     </div>
+  );
+}
+
+function AgeCirclesPanel({
+  ageGroups,
+  displayUrl,
+  upload,
+  onSave,
+}: {
+  ageGroups: AgeGroup[];
+  displayUrl: (url: string) => string;
+  upload: (file: File) => Promise<string>;
+  onSave: (groups: AgeGroup[]) => void;
+}) {
+  const ageGroupsKey = JSON.stringify(ageGroups);
+  const [draft, setDraft] = useState<AgeGroup[]>(ageGroups);
+  useEffect(() => setDraft(JSON.parse(ageGroupsKey) as AgeGroup[]), [ageGroupsKey]);
+
+  const update = (index: number, patch: Partial<AgeGroup>) =>
+    setDraft((current) => current.map((group, i) => (i === index ? { ...group, ...patch } : group)));
+
+  const add = () =>
+    setDraft((current) => [
+      ...current,
+      {
+        id: `age_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        label: "New age",
+        sub: "Tell customers",
+        href: "/shop?sort=newest",
+        image: current[0]?.image ?? defaultAgeGroups[0].image,
+      },
+    ]);
+
+  const move = (index: number, direction: -1 | 1) =>
+    setDraft((current) => {
+      const target = index + direction;
+      if (target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+
+  const remove = (index: number) => {
+    if (!window.confirm("Remove this age circle?")) return;
+    setDraft((current) => current.filter((_, i) => i !== index));
+  };
+
+  const changed = JSON.stringify(draft) !== ageGroupsKey;
+
+  return (
+    <Panel
+      title="Shop by age circles"
+      subtitle="These round photos appear at the top of the home page and in the Shop by Age menu."
+      action={
+        <button onClick={add} className="btn btn-outline h-9 px-4 text-xs">
+          <Plus className="size-4" /> Add circle
+        </button>
+      }
+    >
+      {draft.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-[#dccfc9] py-8 text-center text-xs text-mauve">
+          No age circles yet. Click <strong className="text-navy">Add circle</strong> to create one.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {draft.map((group, index) => (
+            <div key={group.id} className="grid gap-3 rounded-xl border border-[#eee5e1] p-3 sm:grid-cols-[104px_1fr_auto]">
+              <div className="text-center">
+                {group.image ? (
+                  <img src={displayUrl(group.image)} alt={group.label} className="mx-auto aspect-square w-24 rounded-full object-cover" />
+                ) : (
+                  <div className="mx-auto flex aspect-square w-24 items-center justify-center rounded-full bg-blush text-[10px] text-mauve">No photo</div>
+                )}
+                <label className="mt-2 inline-flex cursor-pointer items-center gap-1 text-[10px] font-bold text-berry hover:underline">
+                  <Upload className="size-3" /> Change photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      if (file) update(index, { image: await upload(file) });
+                    }}
+                  />
+                </label>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <AdminField label="Circle title">
+                  <input className="field" value={group.label} onChange={(event) => update(index, { label: event.target.value })} placeholder="NB – 3M" />
+                </AdminField>
+                <AdminField label="Small text">
+                  <input className="field" value={group.sub} onChange={(event) => update(index, { sub: event.target.value })} placeholder="Newborn" />
+                </AdminField>
+                <div className="sm:col-span-2">
+                  <AdminField label="Link when clicked">
+                    <input className="field" value={group.href} onChange={(event) => update(index, { href: event.target.value })} placeholder="/collections/new-born-essentials" />
+                  </AdminField>
+                </div>
+              </div>
+              <div className="flex items-start gap-1 sm:flex-col">
+                <button
+                  onClick={() => move(index, -1)}
+                  disabled={index === 0}
+                  title="Move left"
+                  aria-label="Move circle left"
+                  className="rounded-lg border border-[#e7ded9] px-2 py-1.5 text-xs text-navy disabled:opacity-30"
+                >
+                  ←
+                </button>
+                <button
+                  onClick={() => move(index, 1)}
+                  disabled={index === draft.length - 1}
+                  title="Move right"
+                  aria-label="Move circle right"
+                  className="rounded-lg border border-[#e7ded9] px-2 py-1.5 text-xs text-navy disabled:opacity-30"
+                >
+                  →
+                </button>
+                <button
+                  onClick={() => remove(index)}
+                  title="Delete circle"
+                  aria-label="Delete circle"
+                  className="rounded-lg border border-berry/30 px-2 py-1.5 text-berry hover:bg-berry/10"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button
+          onClick={() =>
+            onSave(
+              draft.map((group) => ({
+                ...group,
+                label: group.label.trim() || "Age",
+                href: group.href.trim() || "/shop",
+              })),
+            )
+          }
+          className="btn btn-primary h-10 px-6 text-xs"
+        >
+          <Save className="size-4" /> Save age circles
+        </button>
+        <button onClick={() => setDraft(ageGroups)} disabled={!changed} className="btn btn-outline h-10 px-5 text-xs disabled:opacity-40">
+          Cancel changes
+        </button>
+        {changed ? <span className="text-[11px] font-semibold text-berry">Unsaved changes</span> : null}
+      </div>
+      <p className="mt-3 text-[11px] leading-relaxed text-mauve">
+        Tip: use a square photo. Link examples: <code>/collections/new-born-essentials</code> or <code>/shop?sort=newest</code>.
+      </p>
+    </Panel>
   );
 }
 

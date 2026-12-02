@@ -38,6 +38,14 @@ export type CatalogProduct = {
   }[];
 };
 
+export type AgeGroup = {
+  id: string;
+  label: string;
+  sub: string;
+  href: string;
+  image: string;
+};
+
 export type TrashKind =
   | "product"
   | "category"
@@ -64,6 +72,7 @@ export type CatalogData = {
   faqs: Faq[];
   heroVideo: string;
   heroPoster: string;
+  ageGroups: AgeGroup[];
   ageImages: string[];
   contact: ContactInfo;
   trash: TrashItem[];
@@ -93,15 +102,47 @@ const VERSION_KEY = "babycon.catalog.version";
 const DB_NAME = "babycon-media";
 const STORE_NAME = "files";
 
-const baseCatalog = rawCatalog as unknown as Omit<CatalogData, "heroVideo" | "heroPoster" | "ageImages">;
+const baseCatalog = rawCatalog as unknown as Omit<CatalogData, "heroVideo" | "heroPoster" | "ageGroups" | "ageImages">;
 
-const defaultAgeImages = [
-  "/images/ages/south-nb-3m.jpg",
-  "/images/ages/south-3-6m.jpg",
-  "/images/ages/south-6-12m.jpg",
-  "/images/ages/south-1-2y.jpg",
-  "/images/ages/south-2-3y.jpg",
+export const defaultAgeGroups: AgeGroup[] = [
+  {
+    id: "age_nb_3m",
+    label: "NB – 3M",
+    sub: "Newborn",
+    href: "/collections/new-born-essentials",
+    image: "/images/ages/south-nb-3m.jpg",
+  },
+  {
+    id: "age_3_6m",
+    label: "3 – 6 M",
+    sub: "Little rolls",
+    href: "/shop?sort=newest",
+    image: "/images/ages/south-3-6m.jpg",
+  },
+  {
+    id: "age_6_12m",
+    label: "6 – 12 M",
+    sub: "Sitting up",
+    href: "/shop?sort=newest",
+    image: "/images/ages/south-6-12m.jpg",
+  },
+  {
+    id: "age_1_2y",
+    label: "1 – 2 Y",
+    sub: "First steps",
+    href: "/shop?sort=newest",
+    image: "/images/ages/south-1-2y.jpg",
+  },
+  {
+    id: "age_2_3y",
+    label: "2 – 3 Y",
+    sub: "Toddler days",
+    href: "/shop?sort=newest",
+    image: "/images/ages/south-2-3y.jpg",
+  },
 ];
+
+const defaultAgeImages = defaultAgeGroups.map((group) => group.image);
 
 export const defaultContact: ContactInfo = {
   email: "babycon.clothing@gmail.com",
@@ -137,7 +178,8 @@ function baseData(): CatalogData {
     faqs: baseCatalog.faqs,
     heroVideo: "/videos/hero.mp4",
     heroPoster: "/images/banners/hero-1.jpg",
-    ageImages: defaultAgeImages,
+    ageGroups: defaultAgeGroups.map((group) => ({ ...group })),
+    ageImages: [...defaultAgeImages],
     contact: { ...defaultContact },
     trash: [],
   };
@@ -147,14 +189,52 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+function normalizeAgeGroups(value: unknown, legacyImages: unknown): AgeGroup[] {
+  const images = Array.isArray(legacyImages)
+    ? legacyImages.filter((item): item is string => typeof item === "string" && item.length > 0)
+    : [];
+
+  if (Array.isArray(value)) {
+    return value
+      .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+      .map((item, index) => {
+        const fallback = defaultAgeGroups[index] ?? defaultAgeGroups[0];
+        return {
+          id: typeof item.id === "string" && item.id ? item.id : `age_${index + 1}`,
+          label:
+            typeof item.label === "string" && item.label.trim()
+              ? item.label
+              : fallback?.label ?? "Age",
+          sub: typeof item.sub === "string" ? item.sub : fallback?.sub ?? "",
+          href:
+            typeof item.href === "string" && item.href.trim()
+              ? item.href
+              : fallback?.href ?? "/shop",
+          image:
+            typeof item.image === "string" && item.image
+              ? item.image
+              : images[index] ?? fallback?.image ?? "",
+        };
+      });
+  }
+
+  return defaultAgeGroups.map((group, index) => ({
+    ...group,
+    image: images[index] ?? group.image,
+  }));
+}
+
 function normalizeCatalog(parsed: Partial<CatalogData>): CatalogData {
   const defaults = baseData();
+  const legacy = parsed as Partial<CatalogData> & { ageImages?: unknown };
+  const ageGroups = normalizeAgeGroups(parsed.ageGroups, legacy.ageImages);
   return {
     ...defaults,
     ...parsed,
     heroVideo: parsed.heroVideo ?? defaults.heroVideo,
     heroPoster: parsed.heroPoster ?? defaults.heroPoster,
-    ageImages: parsed.ageImages?.length ? parsed.ageImages : defaults.ageImages,
+    ageGroups,
+    ageImages: ageGroups.map((group) => group.image),
     contact: { ...defaults.contact, ...(parsed.contact ?? {}) },
     trash: Array.isArray(parsed.trash) ? parsed.trash : [],
   };
