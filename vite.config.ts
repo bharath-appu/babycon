@@ -8,8 +8,9 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:8787",
+        target: process.env.BABYCON_API ?? "https://babycon.demo862k7.workers.dev",
         changeOrigin: true,
+        secure: true,
       },
     },
   },
