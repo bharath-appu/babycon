@@ -288,7 +288,7 @@ function AdminGate() {
                     className="field h-11 w-full pl-10"
                     type="email"
                     autoComplete="username"
-                    placeholder="babycon.clothing@gmail.com"
+                    placeholder="Enter admin email"
                     disabled={locked || busy}
                     required
                   />
