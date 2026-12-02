@@ -7,12 +7,15 @@ import {
   Check,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileVideo,
   FolderTree,
   HelpCircle,
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
+  LockKeyhole,
   LogOut,
   Mail,
   Menu,
@@ -26,6 +29,7 @@ import {
   Save,
   Search,
   Share2,
+  ShieldCheck,
   Star,
   ShoppingBag,
   Trash2,
@@ -137,6 +141,7 @@ export function Admin() {
 function AdminGate() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [guard, setGuard] = useState<LoginGuard>(() => readLoginGuard());
@@ -145,6 +150,10 @@ function AdminGate() {
   const locked = guard.lockedUntil > now;
   const remainingSeconds = Math.max(0, Math.ceil((guard.lockedUntil - now) / 1000));
   const remainingLabel = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, "0")}`;
+  const lockProgress = locked
+    ? Math.min(100, Math.max(0, (remainingSeconds / (LOGIN_LOCK_MS / 1000)) * 100))
+    : 0;
+  const attemptsLeft = Math.max(0, MAX_LOGIN_ATTEMPTS - guard.attempts);
 
   useEffect(() => {
     if (!guard.lockedUntil) return;
@@ -207,65 +216,173 @@ function AdminGate() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f6f1ee] p-4">
-      <form
-        onSubmit={submit}
-        className="w-full max-w-md rounded-3xl border border-[#e7ded9] bg-white p-8 shadow-[0_30px_80px_-50px_rgba(46,24,34,0.5)]"
-      >
-        <Link to="/" className="font-display text-3xl font-semibold text-plum">
-          babycon<span className="text-berry">.</span>
+    <div className="min-h-screen bg-[#f6f1ee] lg:grid lg:grid-cols-[1.05fr_1fr]">
+      <aside className="relative hidden overflow-hidden bg-plum px-14 py-12 text-cream lg:flex lg:flex-col">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-28 -top-28 size-96 rounded-full bg-berry/45 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-36 -left-24 size-[26rem] rounded-full bg-cerulean/20 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-16 top-1/3 size-40 rounded-full border border-cream/10"
+        />
+
+        <Link to="/" className="relative font-display text-3xl font-semibold">
+          babycon<span className="text-rose">.</span>
         </Link>
-        <p className="eyebrow mt-8 text-cerulean">Studio access</p>
-        <h1 className="mt-2 text-[30px] text-plum">Admin login</h1>
-        <p className="mt-1 text-sm text-mauve">
-          Sign in with the store administrator account to manage the storefront.
-        </p>
-        <div className="mt-6 space-y-3">
-          <label className="block text-xs font-semibold text-navy/70">
-            Email
-            <input
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="field mt-1"
-              type="email"
-              autoComplete="username"
-              placeholder="Admin email"
-              disabled={locked || busy}
-              required
-            />
-          </label>
-          <label className="block text-xs font-semibold text-navy/70">
-            Password
-            <input
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="field mt-1"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Password"
-              disabled={locked || busy}
-              required
-            />
-          </label>
-          {error ? (
-            <p className="rounded-lg bg-berry/10 px-3 py-2 text-xs text-berry">{error}</p>
-          ) : null}
-          {locked ? (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
-              Too many wrong attempts. Try again in {remainingLabel}.
-            </p>
-          ) : null}
-          <button disabled={busy || locked} className="btn btn-primary w-full disabled:opacity-60">
-            {locked ? `Try again in ${remainingLabel}` : busy ? "Signing in…" : "Sign in"}
-          </button>
+
+        <div className="relative mt-auto">
+          <p className="eyebrow text-rose">Babycon studio</p>
+          <h1 className="mt-3 max-w-sm font-display text-[44px] leading-[1.05]">
+            For every little first.
+          </h1>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/70">
+            The quiet back office behind the storefront — products, photos, age circles and
+            home page content, all in one place.
+          </p>
+          <ul className="mt-9 space-y-3 text-sm text-cream/80">
+            <li className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-rose" />
+              Only the store administrator can sign in.
+            </li>
+            <li className="flex items-start gap-3">
+              <LockKeyhole className="mt-0.5 size-4 shrink-0 text-rose" />
+              Login locks for 5 minutes after 3 wrong attempts.
+            </li>
+          </ul>
         </div>
-        <p className="mt-4 text-[11px] leading-relaxed text-mauve">
-          Only the store administrator can sign in. After 3 wrong attempts, login is locked for 5 minutes.
+
+        <p className="relative mt-auto pt-14 text-[10px] font-semibold uppercase tracking-[0.24em] text-cream/40">
+          Erode · Tamil Nadu
         </p>
-        <Link to="/" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-mauve hover:text-berry">
-          <ArrowLeft className="size-3.5" /> Back to store
-        </Link>
-      </form>
+      </aside>
+
+      <main className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
+        <div className="w-full max-w-[420px]">
+          <Link
+            to="/"
+            className="mb-8 inline-flex font-display text-3xl font-semibold text-plum lg:hidden"
+          >
+            babycon<span className="text-berry">.</span>
+          </Link>
+
+          <div className="rounded-[28px] border border-line bg-white p-7 shadow-[0_40px_90px_-60px_rgba(46,24,34,0.55)] sm:p-9">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blush px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-berry">
+              <LockKeyhole className="size-3" /> Studio access
+            </span>
+            <h2 className="mt-4 font-display text-[30px] leading-tight text-plum">Admin login</h2>
+            <p className="mt-1 text-sm text-mauve">Sign in to manage the Babycon storefront.</p>
+
+            <form onSubmit={submit} className="mt-7 space-y-4">
+              <label className="block text-xs font-semibold text-navy/70">
+                Email address
+                <div className="relative mt-1.5">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-mauve/60" />
+                  <input
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    className="field h-11 w-full pl-10"
+                    type="email"
+                    autoComplete="username"
+                    placeholder="babycon.clothing@gmail.com"
+                    disabled={locked || busy}
+                    required
+                  />
+                </div>
+              </label>
+
+              <label className="block text-xs font-semibold text-navy/70">
+                Password
+                <div className="relative mt-1.5">
+                  <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-mauve/60" />
+                  <input
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className="field h-11 w-full pl-10 pr-11"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    disabled={locked || busy}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-mauve transition hover:bg-blush hover:text-berry"
+                    disabled={busy}
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </label>
+
+              {error ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-berry/20 bg-berry/5 px-3 py-2.5 text-xs font-medium text-berry"
+                >
+                  <X className="mt-0.5 size-3.5 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              ) : null}
+
+              {locked ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
+                  <div className="flex items-center justify-between gap-3 text-xs font-semibold text-amber-800">
+                    <span className="flex items-center gap-1.5">
+                      <LockKeyhole className="size-3.5" /> Login locked
+                    </span>
+                    <span className="tabular-nums">{remainingLabel}</span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-amber-200/70">
+                    <div
+                      className="h-full rounded-full bg-amber-500 transition-[width] duration-1000 ease-linear"
+                      style={{ width: `${lockProgress}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 text-[11px] leading-relaxed text-amber-800/80">
+                    Too many wrong attempts. Try again when the timer ends.
+                  </p>
+                </div>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={busy || locked}
+                className="btn btn-primary h-11 w-full disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {locked ? `Try again in ${remainingLabel}` : busy ? "Signing in…" : "Sign in"}
+              </button>
+            </form>
+
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4 text-[11px] text-mauve">
+              <span>
+                {locked
+                  ? "Locked for 5 minutes"
+                  : guard.attempts > 0
+                    ? `${attemptsLeft} attempt${attemptsLeft === 1 ? "" : "s"} left`
+                    : "Secure admin area"}
+              </span>
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1 font-semibold text-berry hover:text-plum"
+              >
+                <ArrowLeft className="size-3.5" /> Back to store
+              </Link>
+            </div>
+          </div>
+
+          <p className="mt-5 text-center text-[11px] leading-relaxed text-mauve/80">
+            Only the store administrator can sign in. After 3 wrong attempts, login is locked for
+            5 minutes.
+          </p>
+        </div>
+      </main>
     </div>
   );
 }
