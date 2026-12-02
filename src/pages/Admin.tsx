@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowUpRight,
   AtSign,
   Check,
@@ -13,7 +12,6 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
-  LogOut,
   Mail,
   Menu,
   MessageCircle,
@@ -35,7 +33,7 @@ import {
   X,
 } from "lucide-react";
 import { assetUrl } from "../lib/assets";
-import { authClient } from "../lib/auth-client";
+import { ADMIN_CREDENTIALS } from "../lib/auth-client";
 import {
   defaultAgeGroups,
   defaultContact,
@@ -105,62 +103,14 @@ const splitList = (value: string) =>
     .filter(Boolean);
 const formatBytes = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
 
+const adminUser = {
+  id: "admin-babycon",
+  name: "Babycon Admin",
+  email: ADMIN_CREDENTIALS.email,
+};
+
 export function Admin() {
-  const { data: session } = authClient.useSession();
-  const user = session.user;
-
-  if (!user || user.role !== "admin") return <AdminGate />;
-
-  return <AdminConsole user={user} />;
-}
-
-function AdminGate() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    const result = await authClient.signIn.email({ email, password });
-    if (result.error) setError(result.error.message ?? "Could not sign in.");
-    setBusy(false);
-  }
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f6f1ee] p-4">
-      <form
-        onSubmit={submit}
-        className="w-full max-w-md rounded-3xl border border-[#e7ded9] bg-white p-8 shadow-[0_30px_80px_-50px_rgba(46,24,34,0.5)]"
-      >
-        <Link to="/" className="font-display text-3xl font-semibold text-plum">
-          babycon<span className="text-berry">.</span>
-        </Link>
-        <p className="eyebrow mt-8 text-cerulean">Studio access</p>
-        <h1 className="mt-2 text-[30px] text-plum">Admin console</h1>
-        <p className="mt-1 text-sm text-mauve">Manage products, media and storefront content.</p>
-        <div className="mt-6 space-y-3">
-          <label className="block text-xs font-semibold text-navy/70">
-            Email
-            <input value={email} onChange={(event) => setEmail(event.target.value)} className="field mt-1" type="email" autoComplete="username" required />
-          </label>
-          <label className="block text-xs font-semibold text-navy/70">
-            Password
-            <input value={password} onChange={(event) => setPassword(event.target.value)} className="field mt-1" type="password" autoComplete="current-password" required />
-          </label>
-          {error ? <p className="rounded-lg bg-berry/10 px-3 py-2 text-xs text-berry">{error}</p> : null}
-          <button disabled={busy} className="btn btn-primary w-full">
-            {busy ? "Opening studio…" : "Enter studio"}
-          </button>
-        </div>
-        <Link to="/" className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-mauve hover:text-berry">
-          <ArrowLeft className="size-3.5" /> Back to store
-        </Link>
-      </form>
-    </div>
-  );
+  return <AdminConsole user={adminUser} />;
 }
 
 function AdminConsole({ user }: { user: { email: string; name: string } }) {
@@ -169,7 +119,6 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
   const [media, setMedia] = useState<MediaMeta[]>([]);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [cloudHealth, setCloudHealth] = useState<{ database: boolean; cloudinary: boolean } | null>(null);
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState("");
@@ -180,39 +129,12 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
   }, []);
 
   useEffect(() => {
-    let alive = true;
-    fetch("/api/health", { headers: { accept: "application/json" } })
-      .then(async (response) => {
-        const type = response.headers.get("content-type") ?? "";
-        if (!response.ok || !type.includes("application/json")) throw new Error("offline");
-        const payload = (await response.json()) as {
-          database?: { reachable?: boolean };
-          cloudinary?: { configured?: boolean };
-        };
-        if (alive) {
-          setCloudHealth({
-            database: Boolean(payload?.database?.reachable),
-            cloudinary: Boolean(payload?.cloudinary?.configured),
-          });
-        }
-      })
-      .catch(() => {
-        if (alive) setCloudHealth({ database: false, cloudinary: false });
-      });
-
     const onPublish = (event: Event) => {
       const detail = (event as CustomEvent<{ ok?: boolean }>).detail;
-      setCloudHealth((current) => ({
-        database: Boolean(detail?.ok),
-        cloudinary: current?.cloudinary ?? false,
-      }));
-      if (detail?.ok === false) setToast("Saved locally · cloud sync failed");
+      if (detail?.ok === false) setToast("Saved locally · sync failed");
     };
     window.addEventListener("babycon:publish", onPublish);
-    return () => {
-      alive = false;
-      window.removeEventListener("babycon:publish", onPublish);
-    };
+    return () => window.removeEventListener("babycon:publish", onPublish);
   }, []);
 
   useEffect(() => {
@@ -506,17 +428,10 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
             <p className="truncate text-xs font-semibold text-plum">{user.name}</p>
             <p className="truncate text-[10px] text-mauve">{user.email}</p>
           </div>
-          <div className="mt-3 flex gap-2">
-            <Link to="/" className="btn btn-outline h-9 flex-1 text-[11px] text-berry hover:border-berry">
-              <ExternalLink className="size-3.5" /> Store
+          <div className="mt-3">
+            <Link to="/" className="btn btn-outline h-9 w-full text-[11px] text-berry hover:border-berry">
+              <ExternalLink className="size-3.5" /> Back to store
             </Link>
-            <button
-              onClick={() => authClient.signOut()}
-              aria-label="Sign out"
-              className="flex size-9 items-center justify-center rounded-full border border-line text-mauve hover:bg-blush hover:text-berry"
-            >
-              <LogOut className="size-4" />
-            </button>
           </div>
         </div>
       </aside>
@@ -533,35 +448,6 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
             </h1>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <span
-              title="Neon Postgres catalog + Cloudinary media status"
-              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold sm:flex ${
-                cloudHealth?.database && cloudHealth?.cloudinary
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : cloudHealth?.database || cloudHealth?.cloudinary
-                    ? "border-amber-200 bg-amber-50 text-amber-700"
-                    : "border-line bg-white text-mauve"
-              }`}
-            >
-              <span
-                className={`size-1.5 rounded-full ${
-                  cloudHealth?.database && cloudHealth?.cloudinary
-                    ? "bg-emerald-500"
-                    : cloudHealth?.database || cloudHealth?.cloudinary
-                      ? "bg-amber-500"
-                      : "bg-mauve/40"
-                }`}
-              />
-              {cloudHealth === null
-                ? "Checking…"
-                : cloudHealth.database && cloudHealth.cloudinary
-                  ? "Neon + Cloudinary"
-                  : cloudHealth.database
-                    ? "Neon · media local"
-                    : cloudHealth.cloudinary
-                      ? "Cloudinary only"
-                      : "Local only"}
-            </span>
             {savedAt ? (
               <span className="hidden items-center gap-1 text-[11px] text-mauve sm:flex">
                 <Check className="size-3.5 text-cerulean" /> Saved {savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -1537,7 +1423,7 @@ function MediaLibrary({
 
   return (
     <div className="space-y-6">
-      <Panel title="Upload photos & videos" subtitle="Upload once, then use the file anywhere in the store. Large files are stored in Cloudinary.">
+      <Panel title="Upload photos & videos" subtitle="Upload once, then use the file anywhere in the store. Large files are stored securely.">
         <label
           onDragOver={(event) => {
             event.preventDefault();
@@ -2036,7 +1922,7 @@ function Settings({
           </div>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-mauve">
-          Changes are saved to Neon and normally appear on the live site within a few seconds.
+          Changes are saved and normally appear on the live site within a few seconds.
         </p>
       </Panel>
 
@@ -2106,7 +1992,7 @@ function Settings({
           </button>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-mauve">
-          Catalog edits are published to Neon for every visitor. Photos and videos upload to Cloudinary; if Cloudinary is unavailable, they stay in this browser.
+          Catalog edits are published for every visitor. Photos and videos are stored securely; if uploading is unavailable, they stay in this browser.
         </p>
       </Panel>
     </div>
