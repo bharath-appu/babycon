@@ -164,6 +164,85 @@ async function handleHealth(env: Env) {
   });
 }
 
+async function handleStorage(request: Request, env: Env) {
+  if (!isAuthorized(request, env)) return json({ error: "Unauthorized" }, 401);
+
+  const sql = getSql(env);
+  if (!sql) return json({ error: "DATABASE_URL is not configured" }, 503);
+
+  try {
+    await ensureSchema(sql);
+
+    const dbRows = (await sql`
+      SELECT current_database() AS name, pg_database_size(current_database()) AS bytes
+    `) as { name: string; bytes: string | number }[];
+
+    const tableRows = (await sql`
+      SELECT relname AS name, pg_total_relation_size(relid) AS bytes
+      FROM pg_catalog.pg_statio_user_tables
+      ORDER BY pg_total_relation_size(relid) DESC
+      LIMIT 10
+    `) as { name: string; bytes: string | number }[];
+
+    const catalogRows = (await sql`
+      SELECT count(*)::int AS documents,
+             coalesce(sum(length(data::text)), 0)::bigint AS bytes,
+             max(updated_at) AS updated_at
+      FROM "CatalogDocument"
+    `) as { documents: number; bytes: string | number; updated_at: string | null }[];
+
+    const database = {
+      name: dbRows[0]?.name ?? null,
+      bytes: Number(dbRows[0]?.bytes ?? 0),
+      tables: tableRows.map((row) => ({ name: row.name, bytes: Number(row.bytes) })),
+      catalog: {
+        documents: catalogRows[0]?.documents ?? 0,
+        bytes: Number(catalogRows[0]?.bytes ?? 0),
+        updatedAt: catalogRows[0]?.updated_at ?? null,
+      },
+    };
+
+    let cloudinary: unknown = { configured: false };
+    const config = cloudinaryConfig(env);
+    if (config) {
+      const auth = btoa(`${config.apiKey}:${config.apiSecret}`);
+      try {
+        const response = await fetch(
+          `https://api.cloudinary.com/v1_1/${config.cloudName}/usage`,
+          { headers: { authorization: `Basic ${auth}` } },
+        );
+        const payload = (await response.json()) as Record<string, unknown>;
+        cloudinary = response.ok
+          ? { configured: true, cloudName: config.cloudName, ...payload }
+          : {
+              configured: true,
+              cloudName: config.cloudName,
+              error:
+                (payload.error as { message?: string } | undefined)?.message ??
+                `Cloudinary responded with ${response.status}`,
+            };
+      } catch (error) {
+        cloudinary = {
+          configured: true,
+          cloudName: config.cloudName,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    } else if (cloudinaryPreset(env)) {
+      cloudinary = {
+        configured: true,
+        cloudName: cloudinaryCloudName(env),
+        unsignedPreset: true,
+        note: "Usage needs an API key/secret; only an unsigned preset is configured.",
+      };
+    }
+
+    return json({ database, cloudinary, time: new Date().toISOString() });
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : String(error) }, 500);
+  }
+}
+
 async function handleGetCatalog(request: Request, env: Env, ctx: ExecutionContext) {
   const cache = caches.default;
   const key = catalogCacheKey(request);
@@ -333,6 +412,11 @@ export default {
       }
       if (request.method === "GET") return handleGetCatalog(request, env, ctx);
       return json({ error: "Method not allowed" }, 405, { allow: "GET, PUT" });
+    }
+
+    if (url.pathname === "/api/admin/storage") {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, { allow: "GET" });
+      return handleStorage(request, env);
     }
 
     if (url.pathname === "/api/upload") {
