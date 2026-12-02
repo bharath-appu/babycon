@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowLeft,
   ArrowUpRight,
   AtSign,
   Check,
@@ -12,6 +13,7 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
+  LogOut,
   Mail,
   Menu,
   MessageCircle,
@@ -33,7 +35,7 @@ import {
   X,
 } from "lucide-react";
 import { assetUrl } from "../lib/assets";
-import { ADMIN_CREDENTIALS } from "../lib/auth-client";
+import { ADMIN_CREDENTIALS, authClient } from "../lib/auth-client";
 import {
   defaultAgeGroups,
   defaultContact,
@@ -103,14 +105,169 @@ const splitList = (value: string) =>
     .filter(Boolean);
 const formatBytes = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
 
-const adminUser = {
-  id: "admin-babycon",
-  name: "Babycon Admin",
-  email: ADMIN_CREDENTIALS.email,
-};
+const MAX_LOGIN_ATTEMPTS = 3;
+const LOGIN_LOCK_MS = 5 * 60 * 1000;
+const LOGIN_GUARD_KEY = "babycon.admin.login-guard";
+
+type LoginGuard = { attempts: number; lockedUntil: number };
+
+function readLoginGuard(): LoginGuard {
+  try {
+    const raw = localStorage.getItem(LOGIN_GUARD_KEY);
+    if (!raw) return { attempts: 0, lockedUntil: 0 };
+    const parsed = JSON.parse(raw) as Partial<LoginGuard>;
+    return {
+      attempts: Math.max(0, Number(parsed.attempts) || 0),
+      lockedUntil: Math.max(0, Number(parsed.lockedUntil) || 0),
+    };
+  } catch {
+    return { attempts: 0, lockedUntil: 0 };
+  }
+}
 
 export function Admin() {
-  return <AdminConsole user={adminUser} />;
+  const { data: session } = authClient.useSession();
+  const user = session.user;
+
+  if (!user || user.role !== "admin") return <AdminGate />;
+
+  return <AdminConsole user={user} />;
+}
+
+function AdminGate() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [guard, setGuard] = useState<LoginGuard>(() => readLoginGuard());
+  const [now, setNow] = useState(() => Date.now());
+
+  const locked = guard.lockedUntil > now;
+  const remainingSeconds = Math.max(0, Math.ceil((guard.lockedUntil - now) / 1000));
+  const remainingLabel = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, "0")}`;
+
+  useEffect(() => {
+    if (!guard.lockedUntil) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [guard.lockedUntil]);
+
+  useEffect(() => {
+    if (guard.lockedUntil && guard.lockedUntil <= now) {
+      localStorage.removeItem(LOGIN_GUARD_KEY);
+      setGuard({ attempts: 0, lockedUntil: 0 });
+      setError("");
+    }
+  }, [guard.lockedUntil, now]);
+
+  function saveGuard(next: LoginGuard) {
+    setGuard(next);
+    if (next.attempts === 0 && next.lockedUntil === 0) {
+      localStorage.removeItem(LOGIN_GUARD_KEY);
+    } else {
+      localStorage.setItem(LOGIN_GUARD_KEY, JSON.stringify(next));
+    }
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy || locked) return;
+
+    setBusy(true);
+    setError("");
+
+    const normalized = email.trim().toLowerCase();
+    const valid =
+      normalized === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password;
+
+    if (!valid) {
+      const attempts = guard.attempts + 1;
+      if (attempts >= MAX_LOGIN_ATTEMPTS) {
+        saveGuard({ attempts: MAX_LOGIN_ATTEMPTS, lockedUntil: Date.now() + LOGIN_LOCK_MS });
+        setNow(Date.now());
+        setError("");
+      } else {
+        saveGuard({ attempts, lockedUntil: 0 });
+        const left = MAX_LOGIN_ATTEMPTS - attempts;
+        setError(`Incorrect email or password. ${left} attempt${left === 1 ? "" : "s"} left.`);
+      }
+      setBusy(false);
+      return;
+    }
+
+    const result = await authClient.signIn.email({ email: normalized, password });
+    if (result.error) {
+      setError(result.error.message ?? "Could not sign in.");
+      setBusy(false);
+      return;
+    }
+
+    saveGuard({ attempts: 0, lockedUntil: 0 });
+    setBusy(false);
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#f6f1ee] p-4">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-md rounded-3xl border border-[#e7ded9] bg-white p-8 shadow-[0_30px_80px_-50px_rgba(46,24,34,0.5)]"
+      >
+        <Link to="/" className="font-display text-3xl font-semibold text-plum">
+          babycon<span className="text-berry">.</span>
+        </Link>
+        <p className="eyebrow mt-8 text-cerulean">Studio access</p>
+        <h1 className="mt-2 text-[30px] text-plum">Admin login</h1>
+        <p className="mt-1 text-sm text-mauve">
+          Sign in with the store administrator account to manage the storefront.
+        </p>
+        <div className="mt-6 space-y-3">
+          <label className="block text-xs font-semibold text-navy/70">
+            Email
+            <input
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="field mt-1"
+              type="email"
+              autoComplete="username"
+              placeholder="Admin email"
+              disabled={locked || busy}
+              required
+            />
+          </label>
+          <label className="block text-xs font-semibold text-navy/70">
+            Password
+            <input
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="field mt-1"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Password"
+              disabled={locked || busy}
+              required
+            />
+          </label>
+          {error ? (
+            <p className="rounded-lg bg-berry/10 px-3 py-2 text-xs text-berry">{error}</p>
+          ) : null}
+          {locked ? (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+              Too many wrong attempts. Try again in {remainingLabel}.
+            </p>
+          ) : null}
+          <button disabled={busy || locked} className="btn btn-primary w-full disabled:opacity-60">
+            {locked ? `Try again in ${remainingLabel}` : busy ? "Signing in…" : "Sign in"}
+          </button>
+        </div>
+        <p className="mt-4 text-[11px] leading-relaxed text-mauve">
+          Only the store administrator can sign in. After 3 wrong attempts, login is locked for 5 minutes.
+        </p>
+        <Link to="/" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-mauve hover:text-berry">
+          <ArrowLeft className="size-3.5" /> Back to store
+        </Link>
+      </form>
+    </div>
+  );
 }
 
 function AdminConsole({ user }: { user: { email: string; name: string } }) {
@@ -428,10 +585,17 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
             <p className="truncate text-xs font-semibold text-plum">{user.name}</p>
             <p className="truncate text-[10px] text-mauve">{user.email}</p>
           </div>
-          <div className="mt-3">
-            <Link to="/" className="btn btn-outline h-9 w-full text-[11px] text-berry hover:border-berry">
-              <ExternalLink className="size-3.5" /> Back to store
+          <div className="mt-3 flex gap-2">
+            <Link to="/" className="btn btn-outline h-9 flex-1 text-[11px] text-berry hover:border-berry">
+              <ExternalLink className="size-3.5" /> Store
             </Link>
+            <button
+              onClick={() => authClient.signOut()}
+              aria-label="Sign out"
+              className="flex size-9 items-center justify-center rounded-full border border-line text-mauve hover:bg-blush hover:text-berry"
+            >
+              <LogOut className="size-4" />
+            </button>
           </div>
         </div>
       </aside>
