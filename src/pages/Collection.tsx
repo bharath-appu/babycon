@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { assetUrl } from "../lib/assets";
 import type { Collection as CollectionType, ProductList } from "../types";
 import { ProductCard } from "../components/ProductCard";
+import { Doodle } from "../components/Doodles";
 import { useCatalogVersion } from "../lib/catalog-store";
 
 export function Collection() {
@@ -39,7 +40,9 @@ export function Collection() {
 
   return (
     <>
-      <section className="border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+        <Doodle name="cloud" className="doodle-float right-8 top-8 size-9 opacity-70 sm:right-24 sm:size-12" />
+        <Doodle name="heart" className="right-28 top-28 hidden size-6 sm:block" />
         <div className="container-x grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
             <nav className="flex items-center gap-1.5 text-[11px] text-mauve">

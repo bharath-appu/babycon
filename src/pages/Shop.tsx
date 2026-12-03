@@ -4,6 +4,7 @@ import { SlidersHorizontal, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import type { Category, Collection, ProductList } from "../types";
 import { ProductCard } from "../components/ProductCard";
+import { Doodle } from "../components/Doodles";
 import { useCatalogVersion } from "../lib/catalog-store";
 
 const sorts = [
@@ -73,7 +74,9 @@ export function Shop() {
 
   return (
     <>
-      <section className="border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+        <Doodle name="sparkle" className="doodle-float right-8 top-10 size-8 opacity-80 sm:right-20 sm:size-10" />
+        <Doodle name="squiggle" className="bottom-8 right-28 hidden size-8 sm:block" />
         <div className="container-x py-10 sm:py-14">
           <nav className="flex items-center gap-1.5 text-[11px] text-mauve">
             <Link to="/" className="transition hover:text-berry">

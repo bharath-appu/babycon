@@ -17,6 +17,7 @@ import { api } from "../lib/api";
 import type { ContactInfo, Faq, HomeData } from "../types";
 import { defaultContact, resolveContact } from "../lib/contact";
 import { useCatalogVersion } from "../lib/catalog-store";
+import { Doodle } from "../components/Doodles";
 
 export function Contact() {
   const [contact, setContact] = useState<ContactInfo>(defaultContact);
@@ -44,6 +45,7 @@ export function Contact() {
       href: contact.whatsapp,
       icon: MessageCircle,
       external: true,
+      tone: "bg-[#e7f9ee] text-[#128C4A]",
     },
     {
       label: "Call",
@@ -52,6 +54,7 @@ export function Contact() {
       href: `tel:${contact.phone.replace(/\s+/g, "")}`,
       icon: Phone,
       external: false,
+      tone: "bg-[#e3f0ff] text-[#1c6fd1]",
     },
     {
       label: "Email",
@@ -60,6 +63,7 @@ export function Contact() {
       href: `mailto:${contact.email}`,
       icon: Mail,
       external: false,
+      tone: "bg-[#fff3da] text-[#a86b00]",
     },
     {
       label: "Visit",
@@ -68,13 +72,29 @@ export function Contact() {
       href: `https://maps.google.com/?q=${encodeURIComponent(contact.address)}`,
       icon: MapPin,
       external: true,
+      tone: "bg-[#efe8ff] text-[#6449a4]",
     },
   ];
 
   const socials = [
-    { label: "Instagram", href: contact.instagram, icon: AtSign },
-    { label: "Facebook", href: contact.facebook, icon: Share2 },
-    { label: "YouTube", href: contact.youtube, icon: Video },
+    {
+      label: "Instagram",
+      href: contact.instagram,
+      icon: AtSign,
+      tone: "bg-[linear-gradient(135deg,#f9ce34,#ee2a7b_45%,#6228d7)] text-white hover:opacity-90",
+    },
+    {
+      label: "Facebook",
+      href: contact.facebook,
+      icon: Share2,
+      tone: "bg-[#1877F2] text-white hover:bg-[#0f5fc7]",
+    },
+    {
+      label: "YouTube",
+      href: contact.youtube,
+      icon: Video,
+      tone: "bg-[#FF0000] text-white hover:bg-[#d90000]",
+    },
   ].filter((item) => item.href.trim().length > 0);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -89,7 +109,9 @@ export function Contact() {
 
   return (
     <>
-      <section className="border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+        <Doodle name="heart" className="doodle-float right-6 top-8 size-8 opacity-80 sm:right-16 sm:size-12" />
+        <Doodle name="star" className="right-24 top-24 hidden size-6 sm:block" />
         <div className="container-x py-10 sm:py-14">
           <nav className="flex items-center gap-1.5 text-[11px] text-mauve">
             <Link to="/" className="transition hover:text-berry">
@@ -128,14 +150,14 @@ export function Contact() {
         <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
           <div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {channels.map(({ label, value, hint, href, icon: Icon, external }) => (
+              {channels.map(({ label, value, hint, href, icon: Icon, external, tone }) => (
                 <a
                   key={label}
                   href={href}
                   {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
                   className="group flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-white p-5 transition hover:-translate-y-0.5 hover:border-berry/40 hover:shadow-md"
                 >
-                  <span className="flex size-11 items-center justify-center rounded-full bg-blush text-berry">
+                  <span className={`flex size-11 items-center justify-center rounded-full ${tone}`}>
                     <Icon className="size-5" />
                   </span>
                   <span className="min-w-0">
@@ -169,13 +191,13 @@ export function Contact() {
                 <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.16em] text-mauve">
                   Follow along
                 </span>
-                {socials.map(({ label, href, icon: Icon }) => (
+                {socials.map(({ label, href, icon: Icon, tone }) => (
                   <a
                     key={label}
                     href={href}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-xs font-semibold text-navy transition hover:border-berry/40 hover:text-berry"
+                    className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold shadow-sm transition hover:-translate-y-0.5 ${tone}`}
                   >
                     <Icon className="size-4" /> {label}
                   </a>

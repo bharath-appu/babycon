@@ -16,6 +16,7 @@ import {
 import { api, money } from "../lib/api";
 import type { Banner, ContactInfo, HomeData } from "../types";
 import { ProductCard } from "../components/ProductCard";
+import { Doodle } from "../components/Doodles";
 import { assetUrl } from "../lib/assets";
 import { loadCatalog, useCatalogVersion, defaultAgeGroups } from "../lib/catalog-store";
 import { defaultContact, resolveContact } from "../lib/contact";
@@ -166,7 +167,9 @@ export function Home() {
       {ages.length > 0 ? (
         <section id="shop-by-age" className="container-x scroll-mt-28 pt-4">
           <div className="surface soft-panel overflow-hidden px-4 py-5 sm:px-7 sm:py-6">
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="relative mb-4 flex items-center justify-between gap-3">
+              <Doodle name="star" className="doodle-float -left-1 -top-3 size-6 sm:size-8" />
+              <Doodle name="cloud" className="left-[38%] top-0 hidden size-7 opacity-80 sm:inline-flex" />
               <div>
                 <span className="section-kicker">Find their fit</span>
                 <h2 className="mt-2 text-[22px] text-plum sm:text-[28px]">Shop by age</h2>
@@ -175,14 +178,14 @@ export function Home() {
                 All sizes <ArrowUpRight className="size-3.5" />
               </Link>
             </div>
-            <div className="no-scrollbar flex gap-3 overflow-x-auto sm:justify-between sm:gap-4">
+            <div className="no-scrollbar flex gap-3 overflow-x-auto sm:justify-between sm:gap-4 lg:justify-center lg:gap-6 xl:gap-8">
               {ages.map((age) => (
                 <Link
                   key={age.id}
                   to={age.href}
-                  className="group flex w-[86px] shrink-0 flex-col items-center text-center sm:w-auto sm:flex-1"
+                  className="group flex w-[86px] shrink-0 flex-col items-center text-center sm:w-auto sm:flex-1 lg:w-[120px] lg:flex-none"
                 >
-                  <span className="relative block size-[72px] rounded-full p-[3px] transition duration-500 group-hover:scale-105 sm:size-[88px]">
+                  <span className="relative block size-[72px] rounded-full p-[3px] transition duration-500 group-hover:scale-105 sm:size-[88px] lg:size-[92px]">
                     <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,#f2d9e3,#0677a1,#78244c,#f2d9e3)] opacity-80 transition group-hover:opacity-100" />
                     <img
                       src={assetUrl(age.image)}
@@ -267,6 +270,10 @@ export function Home() {
               </div>
             </>
           )}
+
+          <Doodle name="heart" className="doodle-float left-3 top-3 z-10 size-6 text-rose sm:left-5 sm:top-5 sm:size-8" />
+          <Doodle name="star" className="doodle-float right-3 top-3 z-10 size-5 sm:right-5 sm:top-5 sm:size-7" />
+          <Doodle name="sparkle" className="bottom-3 right-3 z-10 hidden size-6 opacity-90 sm:block" />
         </div>
       </section>
 
@@ -289,7 +296,9 @@ export function Home() {
 
       {/* Explore by category */}
       <section className="container-x py-12">
-        <div className="text-center">
+        <div className="relative text-center">
+          <Doodle name="sparkle" className="doodle-float -top-2 left-[calc(50%-9rem)] hidden size-7 sm:inline-flex" />
+          <Doodle name="squiggle" className="left-[calc(50%+7.5rem)] top-4 hidden size-8 opacity-80 sm:inline-flex" />
           <span className="section-kicker">Explore by category</span>
           <h2 className="mt-3 text-[26px] text-plum sm:text-[32px]">Every little thing, sorted</h2>
         </div>

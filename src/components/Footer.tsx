@@ -34,10 +34,30 @@ export function Footer() {
   }, [catalogVersion]);
 
   const socials = [
-    { label: "WhatsApp", href: contact.whatsapp, icon: MessageCircle },
-    { label: "Instagram", href: contact.instagram, icon: AtSign },
-    { label: "Facebook", href: contact.facebook, icon: Share2 },
-    { label: "YouTube", href: contact.youtube, icon: Video },
+    {
+      label: "WhatsApp",
+      href: contact.whatsapp,
+      icon: MessageCircle,
+      tone: "bg-[#25D366] text-white hover:bg-[#1fb457]",
+    },
+    {
+      label: "Instagram",
+      href: contact.instagram,
+      icon: AtSign,
+      tone: "bg-[linear-gradient(135deg,#f9ce34,#ee2a7b_45%,#6228d7)] text-white hover:opacity-90",
+    },
+    {
+      label: "Facebook",
+      href: contact.facebook,
+      icon: Share2,
+      tone: "bg-[#1877F2] text-white hover:bg-[#0f5fc7]",
+    },
+    {
+      label: "YouTube",
+      href: contact.youtube,
+      icon: Video,
+      tone: "bg-[#FF0000] text-white hover:bg-[#d90000]",
+    },
   ].filter((item) => item.href.trim().length > 0);
 
   return (
@@ -58,22 +78,22 @@ export function Footer() {
               {contact.email.trim() ? (
                 <a
                   href={`mailto:${contact.email}`}
-                  className="flex size-9 items-center justify-center rounded-full bg-blush text-navy transition hover:bg-berry hover:text-white"
+                  className="flex size-10 items-center justify-center rounded-full bg-[linear-gradient(135deg,#ea4335,#fbbc05)] text-white shadow-sm transition hover:-translate-y-0.5 hover:opacity-90"
                   aria-label="Email"
                 >
-                  <Mail className="size-4" />
+                  <Mail className="size-[18px]" />
                 </a>
               ) : null}
-              {socials.map(({ label, href, icon: Icon }) => (
+              {socials.map(({ label, href, icon: Icon, tone }) => (
                 <a
                   key={label}
                   href={href}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={label}
-                  className="flex size-9 items-center justify-center rounded-full bg-blush text-navy transition hover:bg-berry hover:text-white"
+                  className={`flex size-10 items-center justify-center rounded-full shadow-sm transition hover:-translate-y-0.5 ${tone}`}
                 >
-                  <Icon className="size-4" />
+                  <Icon className="size-[18px]" />
                 </a>
               ))}
             </div>

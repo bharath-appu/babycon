@@ -226,6 +226,50 @@
   display: none;
 }
 
+/* Lightweight stickers/doodles added to templates and slides. */
+.doodle {
+  position: absolute;
+  display: inline-flex;
+  pointer-events: none;
+  line-height: 0;
+  filter: drop-shadow(0 4px 6px rgb(23 30 69 / 0.12));
+}
+.doodle > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.doodle .doodle-line {
+  fill: none;
+  stroke: #171e45;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.doodle .doodle-dot {
+  fill: #171e45;
+  stroke: none;
+}
+.doodle-float {
+  animation: doodle-float 5s ease-in-out infinite;
+}
+.doodle-tilt {
+  transform: rotate(-14deg);
+}
+@keyframes doodle-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doodle-float {
+    animation: none;
+  }
+}
+
 @keyframes marquee {
   from {
     transform: translateX(0);

@@ -16,6 +16,7 @@ import { assetUrl } from "../lib/assets";
 import { useShop } from "../store/shop";
 import type { ProductDetail } from "../types";
 import { ProductCard } from "../components/ProductCard";
+import { Doodle } from "../components/Doodles";
 import { useCatalogVersion } from "../lib/catalog-store";
 
 export function Product() {
@@ -110,6 +111,7 @@ export function Product() {
             >
               <Heart className={`size-4 ${wished ? "fill-current" : ""}`} />
             </button>
+            <Doodle name="heart" className="doodle-float bottom-3 left-3 z-[2] size-7 opacity-90" />
           </div>
           {product.images.length > 1 && (
             <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
