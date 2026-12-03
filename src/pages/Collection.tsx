@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { api } from "../lib/api";
+import { assetUrl } from "../lib/assets";
 import type { Collection as CollectionType, ProductList } from "../types";
 import { ProductCard } from "../components/ProductCard";
-import { VideoBackdrop } from "../components/VideoBackdrop";
 import { useCatalogVersion } from "../lib/catalog-store";
 
 export function Collection() {
@@ -29,7 +29,7 @@ export function Collection() {
   if (missing) {
     return (
       <div className="container-x py-20 text-center">
-        <p className="font-display text-3xl text-plum">This collection has moved</p>
+        <p className="font-display text-3xl text-navy">This collection has moved</p>
         <Link to="/shop" className="btn btn-primary mt-5">
           Shop all
         </Link>
@@ -39,49 +39,65 @@ export function Collection() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-plum text-white">
-        <VideoBackdrop opacity={0.22} />
-        {collection?.image ? (
-          <img
-            src={collection.image}
-            alt={collection.name}
-            className="absolute inset-0 size-full object-cover opacity-45"
-          />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-r from-plum/90 via-plum/60 to-plum/20" />
-        <div className="container-x relative py-14 sm:py-20">
-          <p className="eyebrow text-rose">{collection?.eyebrow ?? "Collection"}</p>
-          <h1 className="mt-2 max-w-2xl text-[38px] leading-tight text-white sm:text-[54px]">
-            {collection?.name ?? "Loading…"}
-          </h1>
-          <p className="mt-3 max-w-lg text-sm text-white/75 sm:text-base">{collection?.description}</p>
-          <Link to="/shop" className="btn mt-6 bg-white text-plum hover:bg-rose">
-            Shop everything <ArrowRight className="size-4" />
-          </Link>
+      <section className="border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+        <div className="container-x grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <nav className="flex items-center gap-1.5 text-[11px] text-mauve">
+              <Link to="/" className="transition hover:text-berry">
+                Home
+              </Link>
+              <span>/</span>
+              <Link to="/shop" className="transition hover:text-berry">
+                Shop
+              </Link>
+              <span>/</span>
+              <span className="line-clamp-1 text-navy/70">{collection?.name ?? "Collection"}</span>
+            </nav>
+            <span className="section-kicker mt-4">{collection?.eyebrow ?? "Collection"}</span>
+            <h1 className="mt-3 max-w-2xl text-[34px] leading-tight text-navy sm:text-[46px]">
+              {collection?.name ?? "Loading…"}
+            </h1>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-mauve sm:text-base">{collection?.description}</p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link to={`/shop?collection=${slug}`} className="btn btn-primary">
+                Shop the edit <ArrowRight className="size-4" />
+              </Link>
+              <span className="text-xs font-semibold text-mauve">{data?.total ?? 0} pieces</span>
+            </div>
+          </div>
+          {collection?.image ? (
+            <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-[28px] bg-blush">
+              <div className="aspect-[4/3]">
+                <img
+                  src={assetUrl(collection.image)}
+                  alt={collection.name}
+                  className="size-full object-cover"
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 
-      <div className="container-x py-9">
-        <div className="flex items-end justify-between">
-          <p className="text-xs text-mauve">
-            {data?.total ?? 0} pieces in this edit
-          </p>
-          <Link to={`/shop?collection=${slug}`} className="text-[11px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
+      <div className="container-x py-10">
+        <div className="flex flex-wrap items-end justify-between gap-2 border-b border-line pb-4">
+          <p className="font-display text-[17px] font-medium text-navy">In this collection</p>
+          <Link to={`/shop?collection=${slug}`} className="text-[11px] font-bold uppercase tracking-[0.14em] text-plum transition hover:text-berry">
             Open in shop
           </Link>
         </div>
         {data && data.items.length > 0 ? (
-          <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
             {data.items.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         ) : (
-          <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
               <div key={index} className="animate-pulse">
-                <div className="aspect-[4/5] rounded-2xl bg-blush" />
-                <div className="mt-2 h-3 w-2/3 rounded bg-blush" />
+                <div className="aspect-square rounded-2xl bg-sand" />
+                <div className="mt-3 h-3 w-2/3 rounded bg-sand" />
               </div>
             ))}
           </div>

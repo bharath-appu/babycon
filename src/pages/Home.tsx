@@ -5,30 +5,54 @@ import {
   ArrowUpRight,
   AtSign,
   BadgeCheck,
+  ChevronLeft,
+  ChevronRight,
   Leaf,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
   Quote,
-  Share2,
   ShieldCheck,
-  Sparkles,
+  Star,
   Truck,
-  Video,
 } from "lucide-react";
-import { api } from "../lib/api";
-import type { ContactInfo, HomeData } from "../types";
+import { api, money } from "../lib/api";
+import type { Banner, ContactInfo, HomeData } from "../types";
 import { ProductCard } from "../components/ProductCard";
 import { assetUrl } from "../lib/assets";
 import { loadCatalog, useCatalogVersion, defaultAgeGroups } from "../lib/catalog-store";
+import { defaultContact, resolveContact } from "../lib/contact";
 
-const fallbackImages = [
-  "/images/collections/collection-size-0-6m.jpg",
-  "/images/collections/collection-size-6-12m.jpg",
-  "/images/collections/collection-baby-girl.jpg",
-  "/images/collections/collection-baby-boy.jpg",
-  "/images/collections/collection-accessories.jpg",
+const heroPromos = [
+  {
+    key: "hospital-kit",
+    href: "/collections/new-born-essentials",
+    desktop: "/images/reference/hero-sale.jpg",
+    mobile: "/images/reference/hero-sale-mobile.jpg",
+    alt: "Newborn hospital kit special offer",
+  },
+  {
+    key: "cloth-diapers",
+    href: "/shop?category=muslin-cloths",
+    desktop: "/images/reference/hero-diapers.jpg",
+    mobile: "/images/reference/hero-diapers-mobile.jpg",
+    alt: "Reusable cloth diapers and muslin essentials",
+  },
+  {
+    key: "baby-quilt",
+    href: "/shop?category=blankets-swaddles",
+    desktop: "/images/reference/hero-quilt.jpg",
+    mobile: "/images/reference/hero-quilt-mobile.jpg",
+    alt: "Cosy baby quilts and nursery bedding",
+  },
+];
+
+const exploreCategories = [
+  { name: "Baby Clothing", href: "/shop", image: "/images/reference/cat-baby-clothing.jpg" },
+  { name: "Diaper & Nappy", href: "/shop?category=muslin-cloths", image: "/images/reference/cat-diaper-nappy.jpg" },
+  { name: "Baby essentials", href: "/shop?category=everyday-essentials", image: "/images/reference/cat-baby-essentials.jpg" },
+  { name: "Baby care", href: "/shop?category=bath-care", image: "/images/reference/cat-baby-care.jpg" },
+  { name: "Hospital kit / Newborn kit", href: "/collections/new-born-essentials", image: "/images/reference/cat-hospital-kit.jpg" },
+  { name: "Baby beddings", href: "/shop?category=blankets-swaddles", image: "/images/reference/cat-baby-bedding.jpg" },
+  { name: "Frock collections", href: "/shop?category=dresses", image: "/images/reference/cat-frocks.jpg" },
+  { name: "Jabla & Shorts Set", href: "/shop?category=sets-combos", image: "/images/reference/cat-jabla-shorts.jpg" },
 ];
 
 const highlights = [
@@ -38,281 +62,54 @@ const highlights = [
   { icon: ShieldCheck, title: "Easy returns", text: "7-day replacement" },
 ];
 
-const defaultContact: ContactInfo = {
-  email: "babycon.clothing@gmail.com",
-  phone: "+91 95979 58497",
-  address: "Erode, Tamil Nadu, India – 638311",
-  whatsapp:
-    "https://wa.me/919597958497?text=Hi%20Babycon%2C%20I%27d%20like%20to%20know%20more%20about%20your%20baby%20clothing.",
-  instagram: "https://instagram.com",
-  facebook: "https://facebook.com",
-  youtube: "https://youtube.com",
-};
+const fallbackSlides: Banner[] = [
+  {
+    key: "slide-1",
+    eyebrow: "Newborn hospital kits",
+    headline: "Softness for the very first days.",
+    body: "Hospital-ready kits, gentle muslin and everyday essentials, thoughtfully packed for your little one.",
+    image: "/images/banners/hero-1.jpg",
+    ctaLabel: "Shop the collection",
+    ctaHref: "/shop",
+  },
+  {
+    key: "slide-2",
+    eyebrow: "Gentle everyday layers",
+    headline: "Made for tiny, tender skin.",
+    body: "Breathable muslin and soft cotton that keep up with every cuddle, nap and first adventure.",
+    image: "/images/banners/hero-2.jpg",
+    ctaLabel: "Explore newborn essentials",
+    ctaHref: "/collections/new-born-essentials",
+  },
+  {
+    key: "slide-3",
+    eyebrow: "Little milestones",
+    headline: "Everything they need to come home.",
+    body: "Beautifully bundled newborn kits, ready to go home with your growing family.",
+    image: "/images/banners/hero-3.jpg",
+    ctaLabel: "Shop hospital kits",
+    ctaHref: "/collections/new-born-essentials",
+  },
+];
 
-function resolveContact(value?: Partial<ContactInfo> | null): ContactInfo {
-  const text = (key: keyof ContactInfo, keepEmpty = false) => {
-    const candidate = value?.[key];
-    if (typeof candidate !== "string") return defaultContact[key];
-    return candidate.trim() || keepEmpty ? candidate : defaultContact[key];
-  };
-  return {
-    email: text("email"),
-    phone: text("phone"),
-    address: text("address"),
-    whatsapp: text("whatsapp"),
-    instagram: text("instagram", true),
-    facebook: text("facebook", true),
-    youtube: text("youtube", true),
-  };
-}
-
-export function RemovedVideoShowcase({ videos }: { videos: ContactInfo }) {
-  const [activeVideo, setActiveVideo] = useState<string | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-
-  const videoSources = [
-    { label: "YouTube", url: videos.youtube, icon: Video },
-    { label: "Instagram", url: videos.instagram, icon: AtSign },
-    { label: "Facebook", url: videos.facebook, icon: Share2 },
-  ].filter((v) => v.url && v.url.trim().length > 0 && v.url !== "https://youtube.com" && v.url !== "https://instagram.com" && v.url !== "https://facebook.com");
-
-  function getEmbedUrl(url: string): string | null {
-    try {
-      const u = new URL(url);
-      if (u.hostname.includes("youtube.com") || u.hostname === "youtu.be") {
-        let videoId = "";
-        if (u.hostname === "youtu.be") {
-          videoId = u.pathname.slice(1);
-        } else if (u.pathname.includes("/shorts/")) {
-          videoId = u.pathname.split("/shorts/")[1]?.split("?")[0] ?? "";
-        } else if (u.pathname.includes("/embed/")) {
-          videoId = u.pathname.split("/embed/")[1]?.split("?")[0] ?? "";
-        } else if (u.pathname.includes("/watch")) {
-          videoId = u.searchParams.get("v") ?? "";
-        }
-        return videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1` : null;
-      }
-      if (u.hostname.includes("instagram.com")) {
-        return url.includes("/reel/") || url.includes("/p/") ? `${url}embed/` : null;
-      }
-      if (u.hostname.includes("facebook.com") || u.hostname.includes("fb.watch")) {
-        return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=0&autoplay=1`;
-      }
-      if (url.match(/\.(mp4|webm|ogg)(\?.*)?$/i)) {
-        return url;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }
-
-  const embedSources = videoSources
-    .map((v) => ({ ...v, embedUrl: getEmbedUrl(v.url) }))
-    .filter((v) => v.embedUrl);
-
-  if (embedSources.length === 0) return null;
-
+function Stars({ rating = 5, className = "" }: { rating?: number; className?: string }) {
   return (
-    <div className="w-full sm:w-[420px]">
-      <div className="relative aspect-video rounded-2xl overflow-hidden bg-navy/5 shadow-lg">
-        {activeVideo ? (
-          <>
-            {activeVideo.match(/\.(mp4|webm|ogg)(\?.*)?$/i) ? (
-              <video
-                src={activeVideo}
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="size-full object-cover"
-              />
-            ) : (
-              <iframe
-                src={activeVideo}
-                className="size-full border-0"
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                title="Babycon video"
-              />
-            )}
-            <button
-              onClick={() => {
-                setActiveVideo(null);
-                setIsPlaying(false);
-              }}
-              className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 transition"
-              aria-label="Close video"
-            >
-              <span className="size-5">✕</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <img
-              src={assetUrl("/images/banners/hero-1.jpg")}
-              alt="Video preview"
-              className="size-full object-cover"
-            />
-            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-              <button
-                onClick={() => {
-                  setActiveVideo(embedSources[0].embedUrl!);
-                  setIsPlaying(true);
-                }}
-                className="flex size-16 items-center justify-center rounded-full bg-white/90 text-plum shadow-xl hover:bg-white transition"
-                aria-label="Play video"
-              >
-                <span className="size-6 ml-1">▶</span>
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      {embedSources.length > 1 && (
-        <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-2">
-          {embedSources.map((v, i) => (
-            <button
-              key={v.label}
-              onClick={() => {
-                setActiveVideo(v.embedUrl!);
-                setIsPlaying(true);
-              }}
-              className={`shrink-0 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                activeVideo === v.embedUrl
-                  ? "bg-blush text-berry border border-berry/30"
-                  : "bg-white/75 text-navy border border-line hover:border-rose/50"
-              }`}
-              aria-label={`Play ${v.label} video`}
-            >
-              <v.icon className="size-4" />
-              <span className="hidden sm:inline">{v.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function getEmbedUrl(url: string | null | undefined): string | null {
-  if (!url || !url.trim()) return null;
-  try {
-    const u = new URL(url.trim());
-    if (u.hostname.includes("youtube.com") || u.hostname === "youtu.be") {
-      let videoId = "";
-      if (u.hostname === "youtu.be") {
-        videoId = u.pathname.slice(1);
-      } else if (u.pathname.includes("/shorts/")) {
-        videoId = u.pathname.split("/shorts/")[1]?.split("?")[0] ?? "";
-      } else if (u.pathname.includes("/embed/")) {
-        videoId = u.pathname.split("/embed/")[1]?.split("?")[0] ?? "";
-      } else if (u.pathname.includes("/watch")) {
-        videoId = u.searchParams.get("v") ?? "";
-      }
-      return videoId ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&modestbranding=1&rel=0` : null;
-    }
-    if (u.hostname.includes("instagram.com")) {
-      return url.includes("/reel/") || url.includes("/p/") ? `${url}embed/` : null;
-    }
-    if (u.hostname.includes("facebook.com") || u.hostname.includes("fb.watch")) {
-      return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=0&autoplay=1&muted=1`;
-    }
-    if (url.match(/\.(mp4|webm|ogg)(\?.*)?$/i)) {
-      return url;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function CollectionVideoCard({ collection }: { collection: { id: string; name: string; slug: string; eyebrow: string | null; image: string | null; videoUrl: string | null } }) {
-  const [isHovering, setIsHovering] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [manuallyClosed, setManuallyClosed] = useState(false);
-  const embedUrl = getEmbedUrl(collection.videoUrl);
-  const isDirectVideo = collection.videoUrl?.match(/\.(mp4|webm|ogg)(\?.*)?$/i);
-
-  return (
-    <div
-      className="group relative aspect-[3/4] shrink-0 w-40 sm:w-48 md:w-56 overflow-hidden rounded-2xl bg-blush shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl cursor-pointer"
-      onMouseEnter={() => {
-        setIsHovering(true);
-        setManuallyClosed(false);
-      }}
-      onMouseLeave={() => {
-        setIsHovering(false);
-        setIsPlaying(false);
-      }}
-      onClick={() => {
-        setIsPlaying(true);
-        setManuallyClosed(false);
-      }}
-    >
-      {(isHovering || isPlaying) && !manuallyClosed && embedUrl ? (
-        isDirectVideo ? (
-          <video
-            src={embedUrl}
-            autoPlay
-            muted
-            loop
-            playsInline
-            className="absolute inset-0 size-full object-cover"
-          />
-        ) : (
-          <iframe
-            src={embedUrl}
-            className="absolute inset-0 size-full border-0"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            title={collection.name}
-          />
-        )
-      ) : (
-        collection.image ? (
-          <img
-            src={assetUrl(collection.image)}
-            alt={collection.name}
-            loading="lazy"
-            className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
-          />
-        ) : null
-      )}
-      <span className="absolute inset-0 bg-gradient-to-t from-plum/80 via-plum/10 to-transparent" />
-      <span className="absolute inset-x-0 bottom-0 p-4 text-white">
-        <span className="text-[9px] uppercase tracking-[0.16em] text-white/70">{collection.eyebrow ?? "Collection"}</span>
-        <span className="mt-0.5 block font-display text-xl">{collection.name}</span>
-      </span>
-      {collection.videoUrl && !isPlaying && (
-        <span className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-white/90 text-plum shadow-lg transition group-hover:opacity-100">
-          <span className="text-sm ml-0.5">▶</span>
-        </span>
-      )}
-      {isPlaying && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsPlaying(false);
-            setIsHovering(false);
-            setManuallyClosed(true);
-          }}
-          className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 transition z-10"
-          aria-label="Close video"
-        >
-          <span className="text-xs">✕</span>
-        </button>
-      )}
-    </div>
+    <span className={`flex items-center gap-0.5 ${className}`}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star
+          key={star}
+          className={`size-3.5 ${star <= Math.round(rating) ? "fill-gold text-gold" : "text-line"}`}
+        />
+      ))}
+    </span>
   );
 }
 
 export function Home() {
   const [data, setData] = useState<HomeData | null>(null);
-  const [heroVideo, setHeroVideo] = useState("/videos/hero.mp4");
-  const [heroPoster, setHeroPoster] = useState("/images/banners/hero-1.jpg");
   const [ageGroups, setAgeGroups] = useState(defaultAgeGroups);
   const [contact, setContact] = useState<ContactInfo>(defaultContact);
+  const [slide, setSlide] = useState(0);
   const catalogVersion = useCatalogVersion();
 
   useEffect(() => {
@@ -321,73 +118,53 @@ export function Home() {
       .then((info) => setContact(resolveContact(info)))
       .catch(() => setContact(defaultContact));
     loadCatalog().then((catalog) => {
-      setHeroVideo(catalog.heroVideo || "/videos/hero.mp4");
-      setHeroPoster(catalog.heroPoster || "/images/banners/hero-1.jpg");
       setAgeGroups(catalog.ageGroups ?? defaultAgeGroups);
     });
   }, [catalogVersion]);
 
-  const categories = data?.categories ?? [];
   const collections = data?.collections ?? [];
   const top = data?.topSelling ?? [];
+  const featured = data?.featured ?? [];
   const banners = data?.banners ?? [];
+  const testimonials = data?.testimonials ?? [];
   const ages = ageGroups.map((age, index) => ({
     ...age,
     image: age.image || defaultAgeGroups[index]?.image || defaultAgeGroups[0].image,
   }));
-  const heroArt = banners[2]?.image ?? collections[0]?.image ?? "/images/banners/editorial-girl.jpg";
 
-  const contactCards: {
-    label: string;
-    hint: string;
-    value: string;
-    href: string;
-    icon: typeof MessageCircle;
-    external?: boolean;
-  }[] = [
-    {
-      label: "WhatsApp",
-      hint: "Start a chat",
-      value: "Chat with us",
-      href: contact.whatsapp,
-      icon: MessageCircle,
-      external: true,
-    },
-    {
-      label: "Call",
-      hint: "Talk to our team",
-      value: contact.phone,
-      href: `tel:${contact.phone.replace(/\s+/g, "")}`,
-      icon: Phone,
-    },
-    {
-      label: "Email",
-      hint: "Drop us a note",
-      value: contact.email,
-      href: `mailto:${contact.email}`,
-      icon: Mail,
-    },
-    {
-      label: "Visit",
-      hint: "Find our studio",
-      value: contact.address,
-      href: `https://maps.google.com/?q=${encodeURIComponent(contact.address)}`,
-      icon: MapPin,
-      external: true,
-    },
-  ];
+  const activeSlide = Math.min(slide, heroPromos.length - 1);
+  const heroBanner = banners.find((banner) => banner.image) ?? fallbackSlides[1];
 
-  const socials = [
-    { label: "Instagram", href: contact.instagram, icon: AtSign },
-    { label: "Facebook", href: contact.facebook, icon: Share2 },
-    { label: "YouTube", href: contact.youtube, icon: Video },
-  ].filter((item) => item.href.trim().length > 0);
+  useEffect(() => {
+    if (heroPromos.length < 2) return;
+    const timer = window.setTimeout(() => {
+      setSlide((current) => (current + 1) % heroPromos.length);
+    }, 5500);
+    return () => window.clearTimeout(timer);
+  }, [slide]);
+
+  const promoProducts = (featured.length ? featured : top).slice(0, 6);
+
+  const instagramImages = Array.from(
+    new Set(
+      [
+        ...top.map((product) => product.images[0]?.url).filter((url): url is string => Boolean(url)),
+        ...collections.map((collection) => collection.image).filter((url): url is string => Boolean(url)),
+        "/images/banners/story.jpg",
+        "/images/banners/editorial-girl.jpg",
+        "/images/banners/editorial-boy.jpg",
+        "/images/banners/hero-2.jpg",
+      ],
+    ),
+  ).slice(0, 6);
 
   return (
     <>
+      <h1 className="sr-only">Babycon — soft baby clothing, muslin essentials and newborn hospital kits in India</h1>
+
       {/* Age strip */}
       {ages.length > 0 ? (
-        <section className="container-x pt-4">
+        <section id="shop-by-age" className="container-x scroll-mt-28 pt-4">
           <div className="surface soft-panel overflow-hidden px-4 py-5 sm:px-7 sm:py-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
@@ -423,179 +200,86 @@ export function Home() {
         </section>
       ) : null}
 
-      {/* Hero */}
+      {/* Hero slider */}
       <section className="container-x pt-5">
-        <div className="relative isolate overflow-hidden rounded-[2rem] bg-plum shadow-[0_40px_90px_-60px_rgba(46,24,34,0.9)]">
-          <video
-            className="absolute inset-0 size-full object-cover"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            poster={assetUrl(heroPoster)}
-          >
-            <source src={assetUrl(heroVideo)} type="video/mp4" />
-          </video>
-          <div className="absolute inset-0 bg-[linear-gradient(105deg,rgba(45,25,38,0.88),rgba(45,25,38,0.42)_58%,rgba(45,25,38,0.12))]" />
-          <div className="dot-grid absolute inset-0 opacity-30" />
-
-          <div className="relative grid min-h-[520px] lg:min-h-[620px] lg:grid-cols-[1.15fr_0.85fr]">
-            <div className="flex flex-col justify-end p-6 sm:justify-center sm:p-10 lg:p-14">
-              <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur">
-                <Sparkles className="size-3.5 text-rose" /> Gentle beginnings
-              </span>
-              <h1 className="mt-5 max-w-xl text-[42px] leading-[1.02] text-white sm:text-[60px] lg:text-[70px]">
-                Softness for the <span className="italic text-rose">very first days.</span>
-              </h1>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
-                Premium muslin, gentle cottons and heirloom-quality pieces, thoughtfully made in small
-                batches for your little one.
-              </p>
-              <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-                <Link to="/shop" className="btn btn-cerulean">
-                  Shop the collection <ArrowRight className="size-4" />
-                </Link>
-                <Link to="/collections/new-born-essentials" className="btn border border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20">
-                  Newborn hospital kits
-                </Link>
-              </div>
-            </div>
-
-            <div className="relative hidden lg:block">
-              <div className="float-slow absolute right-10 top-16 w-[300px] overflow-hidden rounded-[1.75rem] border-[6px] border-white/20 shadow-2xl">
-                <img src={assetUrl(heroArt)} alt="Babycon editorial" className="aspect-[3/4] w-full object-cover" />
-              </div>
-              <div className="absolute bottom-16 left-4 z-10 flex items-center gap-3 rounded-2xl border border-white/70 bg-white px-4 py-3 text-plum shadow-2xl">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blush text-berry">
-                  <BadgeCheck className="size-5" />
-                </span>
-                <span>
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-berry">Made with care</span>
-                  <span className="text-xs font-semibold text-plum">Skin-first fabrics</span>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/15 bg-plum/40 px-6 py-3 text-[11px] font-medium text-white/75 backdrop-blur sm:px-10">
-            <span>Loved by 20,000+ parents</span>
-            <span>Free shipping over ₹1999</span>
-            <span>Dispatched in 24–48 hours</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Categories */}
-      <section className="container-x py-12">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <span className="section-kicker">Explore by category</span>
-            <h2 className="mt-2 text-[32px] text-plum sm:text-[40px]">Little things, big love</h2>
-          </div>
-          <Link to="/shop" className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
-            View all <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-          {categories.slice(0, 8).map((category, index) => (
-            <Link
-              key={category.id}
-              to={`/shop?category=${category.slug}`}
-              className="group relative aspect-square overflow-hidden rounded-2xl bg-blush shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl"
-            >
-              <img
-                src={assetUrl(category.image ?? fallbackImages[index % fallbackImages.length])}
-                alt={category.name}
-                loading="lazy"
-                className="size-full object-cover transition-transform duration-700 group-hover:scale-110"
-              />
-              <span className="absolute inset-0 bg-gradient-to-t from-plum/85 via-plum/15 to-transparent" />
-              <span className="absolute inset-x-0 bottom-0 p-3 text-center text-[11px] font-semibold leading-tight text-white sm:text-xs">
-                {category.name}
-              </span>
-              <span className="absolute right-2 top-2 flex size-7 translate-y-1 items-center justify-center rounded-full bg-white/90 text-plum opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
-                <ArrowUpRight className="size-3.5" />
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Editorial banners */}
-      {banners.length ? (
-        <section className="container-x pb-10">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <span className="section-kicker">The Babycon edit</span>
-              <h2 className="mt-2 text-[30px] text-plum sm:text-[38px]">Stories worth keeping</h2>
-            </div>
-          </div>
-          <div className="mt-6 grid gap-3 md:grid-cols-3">
-            {banners.slice(0, 3).map((banner, index) => (
+        <div className="relative isolate overflow-hidden rounded-[20px] bg-plum">
+          <div className="relative aspect-[4/5] sm:aspect-[2048/682]">
+            {heroPromos.map((promo, index) => (
               <Link
-                key={banner.key}
-                to={banner.ctaHref || "/shop"}
-                className={`group relative overflow-hidden rounded-2xl bg-plum ${index === 0 ? "aspect-[4/3] md:aspect-auto md:min-h-[360px]" : "aspect-[16/10]"}`}
+                key={promo.key}
+                to={promo.href}
+                className={`absolute inset-0 block transition-opacity duration-700 ${
+                  index === activeSlide ? "opacity-100" : "pointer-events-none opacity-0"
+                }`}
+                inert={index !== activeSlide}
+                aria-label={promo.alt}
               >
-                {banner.image ? (
+                <picture>
+                  <source media="(max-width: 639px)" srcSet={assetUrl(promo.mobile)} />
                   <img
-                    src={assetUrl(banner.image)}
-                    alt={banner.eyebrow || banner.headline || "Babycon story"}
-                    loading="lazy"
-                    className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    src={assetUrl(promo.desktop)}
+                    alt={promo.alt}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    className={`size-full object-cover transition-transform duration-[6000ms] ${index === activeSlide ? "scale-[1.02]" : "scale-100"}`}
                   />
-                ) : null}
-                <span className="absolute inset-0 bg-gradient-to-t from-plum/90 via-plum/25 to-transparent" />
-                <span className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-rose">
-                    {banner.eyebrow || "Collection"}
-                  </span>
-                  <span className="mt-1.5 block max-w-sm font-display text-xl leading-tight sm:text-2xl">
-                    {banner.headline}
-                  </span>
-                  <span className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/85">
-                    {banner.ctaLabel || "Explore"} <ArrowRight className="size-3.5 transition group-hover:translate-x-1" />
-                  </span>
-                </span>
+                </picture>
               </Link>
             ))}
           </div>
-        </section>
-      ) : null}
 
-      {/* Combo offer */}
-      <section className="container-x">
-        <div className="surface soft-panel relative overflow-hidden px-6 py-8 sm:px-10 sm:py-10">
-          <div className="absolute -right-14 -top-16 size-56 rounded-full border-[28px] border-white/30" />
-          <div className="absolute -bottom-20 left-1/3 size-40 rounded-full bg-rose/40 blur-3xl" />
-          <div className="relative flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-            <div>
-              <span className="section-kicker">Combo offers</span>
-              <h2 className="mt-3 max-w-lg text-[28px] text-plum sm:text-[36px]">
-                Newborn hospital kits, ready to go home.
-              </h2>
-              <p className="mt-2 max-w-md text-sm text-mauve">
-                Everything you need for the first tiny days, bundled with love and a little saving.
-              </p>
-            </div>
-            <Link to="/collections/new-born-essentials" className="btn btn-primary shrink-0">
-              Shop kits <ArrowRight className="size-4" />
-            </Link>
-          </div>
+          {heroPromos.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setSlide((activeSlide - 1 + heroPromos.length) % heroPromos.length)}
+                aria-label="Previous slide"
+                className="absolute left-3 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-plum shadow-md backdrop-blur transition hover:bg-white"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSlide((activeSlide + 1) % heroPromos.length)}
+                aria-label="Next slide"
+                className="absolute right-3 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-plum shadow-md backdrop-blur transition hover:bg-white"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+              <div className="absolute inset-x-0 bottom-3 z-10 flex items-center justify-center">
+                {heroPromos.map((promo, index) => (
+                  <button
+                    key={promo.key}
+                    type="button"
+                    onClick={() => setSlide(index)}
+                    aria-label={`Go to slide ${index + 1}`}
+                    aria-current={index === activeSlide ? "true" : undefined}
+                    className="group flex size-6 items-center justify-center"
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-all ${
+                        index === activeSlide
+                          ? "w-6 bg-white"
+                          : "w-1.5 bg-white/60 group-hover:bg-white/90"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </section>
 
-      {/* Highlights */}
-      <section className="container-x py-10">
+      {/* Trust strip */}
+      <section className="container-x pt-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {highlights.map((item, index) => (
-            <div key={item.title} className="surface flex items-center gap-3 p-4">
-              <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${index % 2 ? "bg-sand text-cerulean" : "bg-blush text-berry"}`}>
+          {highlights.map((item) => (
+            <div key={item.title} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blush text-cerulean">
                 <item.icon className="size-5" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[12px] font-bold text-plum">{item.title}</p>
+                <p className="truncate text-[12px] font-bold text-navy">{item.title}</p>
                 <p className="truncate text-[11px] text-mauve">{item.text}</p>
               </div>
             </div>
@@ -603,198 +287,190 @@ export function Home() {
         </div>
       </section>
 
-      {/* Top selling */}
-      <section className="bg-blush/60 py-12">
-        <div className="container-x">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="section-kicker">Most loved</span>
-              <h2 className="mt-2 text-[32px] text-plum sm:text-[40px]">Top selling</h2>
-            </div>
-            <Link to="/shop" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
-              Shop all <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
-          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
-            {top.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Milestones */}
+      {/* Explore by category */}
       <section className="container-x py-12">
-        <div className="dot-grid relative overflow-hidden rounded-[2rem] bg-navy px-6 py-10 text-center text-white sm:px-10">
-          <div className="absolute left-1/2 top-0 size-64 -translate-x-1/2 rounded-full bg-cerulean/20 blur-3xl" />
-          <div className="relative">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose">Our little milestones</span>
-            <h2 className="mt-2 text-[26px] text-white sm:text-[34px]">Trusted by parents, everywhere</h2>
-            <div className="mx-auto mt-7 grid max-w-2xl grid-cols-3 gap-4">
-              {[
-                { value: "20K+", label: "Happy customers" },
-                { value: "6+", label: "Years of care" },
-                { value: "12+", label: "Countries reached" },
-              ].map((stat) => (
-                <div key={stat.label}>
-                  <p className="font-display text-3xl text-rose sm:text-4xl">{stat.value}</p>
-                  <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-white/60">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+        <div className="text-center">
+          <span className="section-kicker">Explore by category</span>
+          <h2 className="mt-3 text-[26px] text-plum sm:text-[32px]">Every little thing, sorted</h2>
         </div>
-      </section>
-
-      {/* Collections */}
-      <section className="container-x pb-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="section-kicker">Shop by moment</span>
-            <h2 className="mt-2 text-[32px] text-plum sm:text-[40px]">For every little first</h2>
-          </div>
-          <Link to="/shop" className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
-            View all <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {collections.slice(0, 4).map((collection) => (
-            <Link key={collection.id} to={`/collections/${collection.slug}`} className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-blush shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl">
-              {collection.image ? (
-                <img src={assetUrl(collection.image)} alt={collection.name} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              ) : null}
-              <span className="absolute inset-0 bg-gradient-to-t from-plum/80 via-plum/10 to-transparent" />
-              <span className="absolute inset-x-0 bottom-0 p-4 text-white">
-                <span className="text-[9px] uppercase tracking-[0.16em] text-white/70">{collection.eyebrow ?? "Collection"}</span>
-                <span className="mt-0.5 block font-display text-xl">{collection.name}</span>
-                <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/80">
-                  Explore <ArrowUpRight className="size-3.5 transition group-hover:translate-x-0.5" />
-                </span>
+        <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          {exploreCategories.map((category) => (
+            <Link key={category.name} to={category.href} className="group block">
+              <span className="relative block aspect-square overflow-hidden rounded-[28px] border border-line bg-blush shadow-[0_18px_40px_-32px_rgba(23,30,69,0.55)] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_-30px_rgba(23,30,69,0.45)]">
+                <img
+                  src={assetUrl(category.image)}
+                  alt={category.name}
+                  loading="lazy"
+                  className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-plum/20 to-transparent opacity-0 transition group-hover:opacity-100" />
+              </span>
+              <span className="mt-3 block text-center font-display text-[14px] font-semibold leading-snug text-navy transition group-hover:text-berry sm:text-[15px]">
+                {category.name}
               </span>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Our Explorer - inline video cards */}
+      {/* Clickable promo banner */}
       <section className="container-x pb-12">
-        <div className="mb-4">
-          <span className="section-kicker">Our explorer</span>
-          <h2 className="mt-2 text-[32px] text-plum sm:text-[40px]">Discover in motion</h2>
-        </div>
-        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-4 sm:gap-4">
-          {collections.map((collection) => (
-            <CollectionVideoCard key={collection.id} collection={collection} />
-          ))}
-        </div>
+        <Link
+          to={heroBanner.ctaHref || "/collections/new-born-essentials"}
+          className="group relative block overflow-hidden rounded-[20px] bg-plum"
+        >
+          <span className="relative block aspect-[16/10] sm:aspect-[16/7]">
+            <img
+              src={assetUrl(heroBanner.image || "/images/banners/story.jpg")}
+              alt={heroBanner.headline || "Babycon newborn kits"}
+              loading="lazy"
+              className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <span className="absolute inset-0 bg-[linear-gradient(95deg,rgba(23,30,69,0.82),rgba(23,30,69,0.28)_58%,transparent)]" />
+            <span className="absolute inset-0 flex flex-col justify-center p-6 sm:p-10">
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose">
+                {heroBanner.eyebrow || "Newborn hospital kits"}
+              </span>
+              <span className="mt-2 block max-w-md font-display text-[26px] font-semibold leading-tight text-white sm:text-[36px]">
+                {heroBanner.headline || "Ready to go home, bundled with love."}
+              </span>
+              <span className="mt-2 hidden max-w-sm text-sm text-white/80 sm:block">
+                {heroBanner.body || "Everything you need for the first tiny days, packed in one gentle kit."}
+              </span>
+              <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-[40px] bg-white px-5 py-2.5 text-[12px] font-bold uppercase tracking-[0.1em] text-plum transition group-hover:bg-blush">
+                {heroBanner.ctaLabel || "Shop kits"} <ArrowRight className="size-4" />
+              </span>
+            </span>
+          </span>
+        </Link>
       </section>
 
-      {/* Testimonials */}
+      {/* Store highlights */}
       <section className="container-x pb-12">
         <div className="text-center">
-          <span className="section-kicker">Kind words</span>
-          <h2 className="mt-2 text-[32px] text-plum sm:text-[40px]">Loved by parents</h2>
+          <span className="section-kicker">Store highlights</span>
+          <h2 className="mt-3 text-[26px] text-plum sm:text-[32px]">Top selling newborn kits</h2>
         </div>
-        <div className="mt-6 grid gap-3 md:grid-cols-3">
-          {(data?.testimonials ?? []).slice(0, 3).map((testimonial) => (
-            <figure key={testimonial.id} className="surface relative overflow-hidden p-6">
-              <Quote className="absolute right-5 top-5 size-8 text-rose" />
-              <blockquote className="relative mt-3 font-display text-lg leading-snug text-plum">
-                “{testimonial.quote}”
-              </blockquote>
-              <figcaption className="mt-5 flex items-center gap-3">
-                <span className="flex size-9 items-center justify-center rounded-full bg-blush text-xs font-bold text-berry">
-                  {testimonial.authorName.slice(0, 1)}
+        <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
+          {top.slice(0, 6).map((product, index) => (
+            <Link key={product.id} to={`/product/${product.slug}`} className="group block">
+              <span className="relative block aspect-square overflow-hidden rounded-2xl bg-sand">
+                {product.images[0] ? (
+                  <img
+                    src={assetUrl(product.images[0].url)}
+                    alt={product.images[0].altText || product.name}
+                    loading="lazy"
+                    className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                ) : null}
+                <span className="absolute left-2 top-2 flex size-7 items-center justify-center rounded-full bg-berry text-[11px] font-bold text-white shadow-sm">
+                  #{index + 1}
                 </span>
-                <span>
-                  <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-navy">{testimonial.authorName}</span>
-                  <span className="block text-[10px] text-mauve">{testimonial.location ?? "Erode"}</span>
-                </span>
-              </figcaption>
-            </figure>
+              </span>
+              <span className="mt-2.5 line-clamp-2 block font-display text-[12px] font-semibold leading-snug text-navy transition group-hover:text-berry">
+                {product.name}
+              </span>
+              <span className="mt-1 block text-[13px] font-semibold text-navy">{money.format(product.price)}</span>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="container-x py-12">
-        <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <span className="section-kicker">Good to know</span>
-            <h2 className="mt-2 text-[30px] text-plum">Questions, answered.</h2>
-            <p className="mt-2 max-w-sm text-sm text-mauve">
-              Fabric, fit, delivery and returns — the little things, made simple.
-            </p>
+      {/* New in / featured products */}
+      {promoProducts.length ? (
+        <section className="bg-sand py-12">
+          <div className="container-x">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <span className="section-kicker">Just in</span>
+                <h2 className="mt-3 text-[26px] text-plum sm:text-[32px]">New in this week</h2>
+              </div>
+              <Link to="/shop" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
+                Shop all <ArrowRight className="size-3.5" />
+              </Link>
+            </div>
+            <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
+              {promoProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
           </div>
-          <div className="surface divide-y divide-line px-5">
-            {(data?.faqs ?? []).slice(0, 5).map((faq) => (
-              <details key={faq.id} className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-navy">
-                  {faq.question}
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blush text-sm text-berry transition group-open:rotate-45">+</span>
-                </summary>
-                <p className="mt-2 text-[13px] leading-relaxed text-mauve">{faq.answer}</p>
-              </details>
+        </section>
+      ) : null}
+
+      {/* Reviews + Instagram + achievements */}
+      <section className="container-x py-12">
+        <div className="text-center">
+          <span className="section-kicker">Kind words</span>
+          <h2 className="mt-3 text-[26px] text-plum sm:text-[32px]">Loved by parents</h2>
+        </div>
+        <div className="mt-7 flex flex-col gap-5 rounded-[2rem] border border-line bg-sand p-5 md:flex-row md:items-center md:p-6">
+          <div className="shrink-0 text-center md:w-52 md:border-r md:border-line md:pr-6">
+            <p className="font-display text-3xl font-bold text-navy">Excellent</p>
+            <Stars className="mt-2 justify-center" />
+            <p className="mt-2 text-[11px] text-mauve">Based on our parent reviews</p>
+          </div>
+          <div className="no-scrollbar flex w-full gap-3 overflow-x-auto pb-1">
+            {testimonials.slice(0, 6).map((testimonial) => (
+              <figure key={testimonial.id} className="w-[270px] shrink-0 rounded-xl bg-white p-4 shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[12px] font-semibold text-navy">{testimonial.authorName}</p>
+                  <Quote className="size-4 text-rose" />
+                </div>
+                <Stars rating={testimonial.rating} className="mt-1.5" />
+                <blockquote className="mt-2 line-clamp-4 text-[12.5px] leading-relaxed text-navy/75">
+                  “{testimonial.quote}”
+                </blockquote>
+                <figcaption className="mt-2 text-[10px] uppercase tracking-[0.12em] text-mauve">
+                  {testimonial.location ?? "Erode"}
+                </figcaption>
+              </figure>
             ))}
           </div>
         </div>
-      </section>
 
-      {/* Contact */}
-      <section id="contact" className="container-x pb-12 pt-2 scroll-mt-6">
-        <div className="surface soft-panel relative overflow-hidden px-5 py-9 sm:px-9 sm:py-12">
-          <div className="absolute -right-16 -top-16 size-56 rounded-full border-[28px] border-white/30" />
-          <div className="absolute -bottom-24 left-1/3 size-48 rounded-full bg-rose/30 blur-3xl" />
-          <div className="relative">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <span className="section-kicker">Get in touch</span>
-                <h2 className="mt-2 text-[30px] text-plum sm:text-[38px]">We&apos;re here for you.</h2>
-                <p className="mt-2 max-w-md text-sm leading-relaxed text-mauve">
-                  Questions about fit, fabrics or an order? Drop us a line and we&apos;ll get back to you soon.
-                </p>
+        <div className="mt-14 text-center">
+          <span className="section-kicker">Instagram</span>
+          <h2 className="mt-3 text-[26px] text-plum sm:text-[34px]">Insta @babycon</h2>
+          <p className="mt-1 text-sm text-mauve">Follow our little world of soft things</p>
+          <div className="mt-6 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+            {instagramImages.map((image, index) => (
+              <a
+                key={`${image}-${index}`}
+                href={contact.instagram}
+                target="_blank"
+                rel="noreferrer"
+                className="group relative block aspect-square overflow-hidden rounded-xl bg-blush"
+                aria-label="Open Babycon on Instagram"
+              >
+                <img
+                  src={assetUrl(image)}
+                  alt=""
+                  loading="lazy"
+                  className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <span className="absolute inset-0 flex items-center justify-center bg-plum/0 text-white opacity-0 transition group-hover:bg-plum/40 group-hover:opacity-100">
+                  <AtSign className="size-6" />
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-12 rounded-[2rem] border border-line bg-white px-6 py-9 text-center sm:px-10">
+          <span className="section-kicker">Our achievements</span>
+          <h2 className="mt-3 text-[24px] text-plum sm:text-[30px]">Trusted by thousands of parents</h2>
+          <div className="mx-auto mt-7 grid max-w-2xl grid-cols-3 gap-4">
+            {[
+              { value: "20K+", label: "Happy customers" },
+              { value: "6+", label: "Years of care" },
+              { value: "12+", label: "Countries reached" },
+            ].map((stat) => (
+              <div key={stat.label}>
+                <p className="font-display text-3xl font-bold text-navy sm:text-4xl">{stat.value}</p>
+                <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-mauve">{stat.label}</p>
               </div>
-              <span className="rounded-full border border-line bg-white/70 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-berry">
-                Mon – Sat · Erode
-              </span>
-            </div>
-
-            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {contactCards.map(({ label, hint, value, href, icon: Icon, external }) => (
-                <a
-                  key={label}
-                  href={href}
-                  {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-                  className="group flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-white/75 p-5 transition hover:-translate-y-0.5 hover:border-rose/50 hover:shadow-md"
-                >
-                  <span className="flex size-11 items-center justify-center rounded-2xl bg-blush text-berry">
-                    <Icon className="size-5" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-rose">{label}</span>
-                    <span className="mt-1 block break-words font-display text-[17px] leading-snug text-plum">{value}</span>
-                    <span className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-mauve group-hover:text-berry">
-                      {hint} <ArrowUpRight className="size-3.5 transition group-hover:translate-x-0.5" />
-                    </span>
-                  </span>
-                </a>
-              ))}
-            </div>
-
-            <div className="mt-7 flex flex-wrap items-center gap-2 border-t border-line pt-5">
-              <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.16em] text-mauve">Follow along</span>
-              {socials.map(({ label, href, icon: Icon }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-line bg-white/75 px-3.5 py-2 text-xs font-semibold text-plum transition hover:border-rose/50 hover:text-berry"
-                >
-                  <Icon className="size-4" /> {label}
-                </a>
-              ))}
-            </div>
+            ))}
           </div>
         </div>
       </section>

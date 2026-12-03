@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, SlidersHorizontal, Sparkles } from "lucide-react";
+import { SlidersHorizontal, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import type { Category, Collection, ProductList } from "../types";
 import { ProductCard } from "../components/ProductCard";
-import { VideoBackdrop } from "../components/VideoBackdrop";
 import { useCatalogVersion } from "../lib/catalog-store";
 
 const sorts = [
@@ -74,26 +73,34 @@ export function Shop() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f8eaf0,#fffafc)]">
-        <VideoBackdrop />
-        <div className="container-x relative py-9 sm:py-12">
-          <p className="eyebrow text-cerulean">The shop</p>
-          <h1 className="mt-2 max-w-2xl text-[38px] text-plum sm:text-[52px]">{heading}</h1>
+      <section className="border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+        <div className="container-x py-10 sm:py-14">
+          <nav className="flex items-center gap-1.5 text-[11px] text-mauve">
+            <Link to="/" className="transition hover:text-berry">
+              Home
+            </Link>
+            <span>/</span>
+            <span className="text-navy/70">Shop</span>
+          </nav>
+          <span className="section-kicker mt-4">The shop</span>
+          <h1 className="mt-3 max-w-2xl text-[34px] leading-tight text-navy sm:text-[46px]">{heading}</h1>
           <p className="mt-2 max-w-xl text-sm text-mauve">
             {data?.total ?? 0} pieces across muslin, gentle cotton and everyday newborn layers.
           </p>
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-plum shadow-sm ring-1 ring-line">
-            <Sparkles className="size-3.5 text-cerulean" /> Free shipping over ₹1999
+          <span className="mt-5 inline-flex items-center gap-1.5 rounded-[40px] border border-line bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-cerulean">
+            <Sparkles className="size-3.5" /> Free shipping over ₹1999
           </span>
         </div>
       </section>
 
       <div className="sticky top-16 z-20 border-b border-line bg-white/95 backdrop-blur sm:top-[104px]">
-        <div className="container-x no-scrollbar flex items-center gap-2 overflow-x-auto py-2.5">
+        <div className="container-x no-scrollbar flex items-center gap-2 overflow-x-auto py-3">
           <button
             onClick={() => patch({ category: "", collection: "" })}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[11px] font-bold transition ${
-              !category && !collection ? "border-plum bg-plum text-white" : "border-line bg-white text-navy/70"
+            className={`shrink-0 rounded-full border px-4 py-2 text-[11px] font-bold uppercase tracking-[0.06em] transition ${
+              !category && !collection
+                ? "border-berry bg-berry text-white"
+                : "border-line bg-white text-navy/70 hover:border-berry/40 hover:text-berry"
             }`}
           >
             All
@@ -102,8 +109,10 @@ export function Shop() {
             <button
               key={item.id}
               onClick={() => patch({ category: item.slug, collection: "" })}
-              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[11px] font-bold transition ${
-                category === item.slug ? "border-plum bg-plum text-white" : "border-line bg-white text-navy/70"
+              className={`shrink-0 rounded-full border px-4 py-2 text-[11px] font-bold uppercase tracking-[0.06em] transition ${
+                category === item.slug
+                  ? "border-berry bg-berry text-white"
+                  : "border-line bg-white text-navy/70 hover:border-berry/40 hover:text-berry"
               }`}
             >
               {item.name}
@@ -112,16 +121,16 @@ export function Shop() {
         </div>
       </div>
 
-      <div className="container-x py-7">
+      <div className="container-x py-8">
         <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
           <aside className="hidden lg:block">
             <div className="sticky top-40 space-y-6">
               <div className="flex items-center justify-between">
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-plum">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-navy">
                   <SlidersHorizontal className="size-3.5 text-cerulean" /> Filters
                 </p>
                 {(category || collection || min || max || q) && (
-                  <Link to="/shop" className="text-[11px] text-mauve underline">
+                  <Link to="/shop" className="text-[11px] text-mauve underline hover:text-berry">
                     Clear
                   </Link>
                 )}
@@ -130,13 +139,13 @@ export function Shop() {
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-mauve">Collection</p>
                 <ul className="mt-2 space-y-1">
                   <li>
-                    <button onClick={() => patch({ collection: "" })} className={`w-full rounded-lg px-2 py-1.5 text-left text-[13px] ${!collection ? "bg-blush font-semibold text-berry" : "text-navy/65 hover:bg-blush/60"}`}>
+                    <button onClick={() => patch({ collection: "" })} className={`w-full rounded-lg px-2 py-1.5 text-left text-[13px] transition ${!collection ? "bg-blush font-semibold text-berry" : "text-navy/65 hover:bg-blush/60"}`}>
                       All collections
                     </button>
                   </li>
                   {collections.map((item) => (
                     <li key={item.id}>
-                      <button onClick={() => patch({ collection: item.slug })} className={`w-full rounded-lg px-2 py-1.5 text-left text-[13px] ${collection === item.slug ? "bg-blush font-semibold text-berry" : "text-navy/65 hover:bg-blush/60"}`}>
+                      <button onClick={() => patch({ collection: item.slug })} className={`w-full rounded-lg px-2 py-1.5 text-left text-[13px] transition ${collection === item.slug ? "bg-blush font-semibold text-berry" : "text-navy/65 hover:bg-blush/60"}`}>
                         {item.name}
                       </button>
                     </li>
@@ -147,13 +156,13 @@ export function Shop() {
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-mauve">Price</p>
                 <ul className="mt-2 space-y-1">
                   <li>
-                    <button onClick={() => patch({ min: "", max: "" })} className={`w-full rounded-lg px-2 py-1.5 text-left text-[13px] ${!min && !max ? "bg-blush font-semibold text-berry" : "text-navy/65 hover:bg-blush/60"}`}>
+                    <button onClick={() => patch({ min: "", max: "" })} className={`w-full rounded-lg px-2 py-1.5 text-left text-[13px] transition ${!min && !max ? "bg-blush font-semibold text-berry" : "text-navy/65 hover:bg-blush/60"}`}>
                       Any price
                     </button>
                   </li>
                   {priceBands.map((band) => (
                     <li key={band.label}>
-                      <button onClick={() => patch({ min: band.min, max: band.max })} className={`w-full rounded-lg px-2 py-1.5 text-left text-[13px] ${min === band.min && max === band.max ? "bg-blush font-semibold text-berry" : "text-navy/65 hover:bg-blush/60"}`}>
+                      <button onClick={() => patch({ min: band.min, max: band.max })} className={`w-full rounded-lg px-2 py-1.5 text-left text-[13px] transition ${min === band.min && max === band.max ? "bg-blush font-semibold text-berry" : "text-navy/65 hover:bg-blush/60"}`}>
                         {band.label}
                       </button>
                     </li>
@@ -164,11 +173,11 @@ export function Shop() {
           </aside>
 
           <div className="min-w-0">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
               <p className="text-xs text-mauve">
                 Showing <span className="font-semibold text-navy">{data?.items.length ?? 0}</span> of {data?.total ?? 0}
               </p>
-              <label className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[11px] font-semibold">
+              <label className="flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-[11px] font-semibold">
                 <span className="text-mauve">Sort</span>
                 <select
                   value={sort}
@@ -185,31 +194,31 @@ export function Shop() {
             </div>
 
             {loading ? (
-              <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, index) => (
                   <div key={index} className="animate-pulse">
-                    <div className="aspect-[4/5] rounded-2xl bg-blush" />
-                    <div className="mt-2 h-3 w-2/3 rounded bg-blush" />
-                    <div className="mt-1 h-3 w-1/3 rounded bg-blush" />
+                    <div className="aspect-square rounded-2xl bg-sand" />
+                    <div className="mt-3 h-3 w-2/3 rounded bg-sand" />
+                    <div className="mt-2 h-3 w-1/3 rounded bg-sand" />
                   </div>
                 ))}
               </div>
             ) : data && data.items.length > 0 ? (
-              <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
                 {data.items.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-line bg-white p-10 text-center">
-                <p className="font-display text-2xl text-plum">Nothing here yet</p>
+              <div className="rounded-2xl border border-line bg-sand p-10 text-center">
+                <p className="font-display text-2xl text-navy">Nothing here yet</p>
                 <p className="mt-1 text-sm text-mauve">Try another category or clear your filters.</p>
-                <Link to="/shop" className="btn btn-primary mt-4">Shop all</Link>
+                <Link to="/shop" className="btn btn-primary mt-5">Shop all</Link>
               </div>
             )}
 
             {data && data.pages > 1 && (
-              <nav className="mt-10 flex items-center justify-center gap-1.5">
+              <nav className="mt-12 flex items-center justify-center gap-1.5">
                 {Array.from({ length: data.pages }, (_, index) => index + 1).map((number) => (
                   <button
                     key={number}
@@ -218,8 +227,8 @@ export function Shop() {
                       query.set("page", String(number));
                       setParams(query);
                     }}
-                    className={`flex size-9 items-center justify-center rounded-full text-sm font-semibold ${
-                      number === data.page ? "bg-berry text-white" : "border border-line bg-white text-navy/70"
+                    className={`flex size-9 items-center justify-center rounded-full text-sm font-semibold transition ${
+                      number === data.page ? "bg-berry text-white" : "border border-line bg-white text-navy/70 hover:border-berry/40 hover:text-berry"
                     }`}
                   >
                     {number}

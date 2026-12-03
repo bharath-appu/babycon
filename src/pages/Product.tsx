@@ -7,6 +7,7 @@ import {
   Minus,
   Plus,
   ShieldCheck,
+  ShoppingBag,
   Star,
   Truck,
 } from "lucide-react";
@@ -49,7 +50,7 @@ export function Product() {
   if (error) {
     return (
       <div className="container-x py-20 text-center">
-        <p className="font-display text-3xl text-plum">We couldn't find that piece</p>
+        <p className="font-display text-3xl text-navy">We couldn't find that piece</p>
         <Link to="/shop" className="btn btn-primary mt-5">
           Back to the shop
         </Link>
@@ -60,12 +61,12 @@ export function Product() {
   if (!product) {
     return (
       <div className="container-x grid gap-8 py-10 lg:grid-cols-2">
-        <div className="aspect-[4/5] animate-pulse rounded-3xl bg-blush" />
+        <div className="aspect-square animate-pulse rounded-2xl bg-sand" />
         <div className="space-y-3">
-          <div className="h-4 w-24 animate-pulse rounded bg-blush" />
-          <div className="h-10 w-3/4 animate-pulse rounded bg-blush" />
-          <div className="h-5 w-32 animate-pulse rounded bg-blush" />
-          <div className="h-28 animate-pulse rounded bg-blush" />
+          <div className="h-4 w-24 animate-pulse rounded bg-sand" />
+          <div className="h-10 w-3/4 animate-pulse rounded bg-sand" />
+          <div className="h-5 w-32 animate-pulse rounded bg-sand" />
+          <div className="h-28 animate-pulse rounded bg-sand" />
         </div>
       </div>
     );
@@ -75,13 +76,13 @@ export function Product() {
   const image = product.images[active] ?? product.images[0];
 
   return (
-    <div className="container-x py-6">
+    <div className="container-x py-6 sm:py-8">
       <nav className="mb-5 flex items-center gap-1.5 text-[11px] text-mauve">
-        <Link to="/" className="hover:text-berry">
+        <Link to="/" className="transition hover:text-berry">
           Home
         </Link>
         <span>/</span>
-        <Link to={`/shop?category=${product.category.slug}`} className="hover:text-berry">
+        <Link to={`/shop?category=${product.category.slug}`} className="transition hover:text-berry">
           {product.category.name}
         </Link>
         <span>/</span>
@@ -90,24 +91,34 @@ export function Product() {
 
       <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <div className="image-frame aspect-[4/5] shadow-[0_30px_70px_-50px_rgba(89,37,58,0.6)]">
+          <div className="relative aspect-square overflow-hidden rounded-[20px] bg-sand">
             {image ? (
               <img src={assetUrl(image.url)} alt={image.altText || product.name} className="size-full object-cover" />
             ) : null}
             {off ? (
-              <span className="absolute left-4 top-4 z-[2] rounded-full bg-berry px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-lg">
+              <span className="absolute left-3 top-3 z-[2] rounded-md bg-berry px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-white shadow-sm">
                 {off}% off
               </span>
             ) : null}
+            <button
+              type="button"
+              onClick={() => toggleWish(product)}
+              aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+              className={`absolute right-3 top-3 z-[2] flex size-9 items-center justify-center rounded-full shadow-sm transition hover:scale-110 ${
+                wished ? "bg-berry text-white" : "bg-white/90 text-navy hover:text-berry"
+              }`}
+            >
+              <Heart className={`size-4 ${wished ? "fill-current" : ""}`} />
+            </button>
           </div>
           {product.images.length > 1 && (
-            <div className="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar">
+            <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
               {product.images.map((item, index) => (
                 <button
                   key={item.url}
                   onClick={() => setActive(index)}
-                  className={`size-16 shrink-0 overflow-hidden rounded-2xl border-2 transition ${
-                    index === active ? "border-berry shadow-md" : "border-transparent opacity-70 hover:opacity-100"
+                  className={`size-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                    index === active ? "border-berry shadow-sm" : "border-transparent opacity-70 hover:opacity-100"
                   }`}
                 >
                   <img src={assetUrl(item.url)} alt="" className="size-full object-cover" />
@@ -117,12 +128,12 @@ export function Product() {
           )}
         </div>
 
-        <div className="surface p-5 sm:p-7">
+        <div className="lg:py-2">
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cerulean">
             {product.category.name}
           </p>
-          <h1 className="mt-1.5 text-[30px] leading-tight text-plum sm:text-[40px]">{product.name}</h1>
-          <div className="mt-2 flex items-center gap-2 text-xs text-mauve">
+          <h1 className="mt-2 text-[26px] leading-tight text-navy sm:text-[32px]">{product.name}</h1>
+          <div className="mt-2.5 flex items-center gap-2 text-xs text-mauve">
             <span className="flex items-center gap-0.5">
               {[1, 2, 3, 4, 5].map((star) => (
                 <Star
@@ -138,14 +149,24 @@ export function Product() {
             <span>· {product.soldCount}+ sold</span>
           </div>
 
-          <div className="mt-4 flex items-end gap-2.5">
-            <span className="text-2xl font-bold text-plum">{money.format(product.price)}</span>
-            {product.compareAtPrice ? (
-              <span className="text-sm text-mauve/70 line-through">{money.format(product.compareAtPrice)}</span>
-            ) : null}
-            {off ? <span className="text-xs font-bold text-berry">Save {off}%</span> : null}
+          <div className="mt-5 border-y border-line py-4">
+            <div className="flex flex-wrap items-end gap-2.5">
+              <span className="text-[13px] font-semibold text-mauve">Sale price</span>
+              <span className="text-[26px] font-bold leading-none text-navy">{money.format(product.price)}</span>
+              {product.compareAtPrice ? (
+                <>
+                  <span className="text-[13px] font-semibold text-mauve">Regular price</span>
+                  <span className="text-sm text-mauve line-through">{money.format(product.compareAtPrice)}</span>
+                </>
+              ) : null}
+              {off ? (
+                <span className="rounded-md bg-blush px-2 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-berry">
+                  Save {off}%
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1.5 text-[11px] text-mauve">Inclusive of all taxes · Free shipping over ₹1999</p>
           </div>
-          <p className="mt-1 text-[11px] text-mauve">Inclusive of all taxes · Free shipping over ₹1999</p>
 
           <p className="mt-4 text-sm leading-relaxed text-navy/75">{product.shortDescription}</p>
 
@@ -159,8 +180,8 @@ export function Product() {
                     onClick={() => setSize(option)}
                     className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                       size === option
-                        ? "border-plum bg-plum text-white"
-                        : "border-line bg-white text-navy/70 hover:border-mauve"
+                        ? "border-berry bg-berry text-white"
+                        : "border-line bg-white text-navy/70 hover:border-berry/40 hover:text-berry"
                     }`}
                   >
                     {option}
@@ -181,7 +202,7 @@ export function Product() {
                     className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                       color === option
                         ? "border-berry bg-blush text-berry"
-                        : "border-line bg-white text-navy/70 hover:border-mauve"
+                        : "border-line bg-white text-navy/70 hover:border-berry/40 hover:text-berry"
                     }`}
                   >
                     {option}
@@ -203,9 +224,9 @@ export function Product() {
             </div>
             <button
               onClick={() => add(product, { size, color, qty })}
-              className="btn btn-primary flex-1 sm:flex-none sm:px-8"
+              className="btn btn-primary flex-1 sm:flex-none sm:px-10"
             >
-              Add to bag
+              <ShoppingBag className="size-4" /> Add to cart
             </button>
             <button
               onClick={() => toggleWish(product)}
@@ -218,7 +239,7 @@ export function Product() {
             </button>
           </div>
 
-          <div className="mt-5 grid gap-2 rounded-2xl border border-line bg-white p-4 text-[12px] text-navy/75">
+          <div className="mt-5 grid gap-2 rounded-2xl bg-blush p-4 text-[12px] text-navy/80">
             <p className="flex items-center gap-2">
               <Truck className="size-4 text-cerulean" /> Dispatched within 24–48 hours
             </p>
@@ -270,7 +291,7 @@ export function Product() {
                 <Link
                   key={collection.slug}
                   to={`/collections/${collection.slug}`}
-                  className="rounded-full bg-blush px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-berry"
+                  className="rounded-full bg-blush px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-berry transition hover:bg-berry hover:text-white"
                 >
                   {collection.name}
                 </Link>
@@ -281,16 +302,16 @@ export function Product() {
       </div>
 
       {product.reviews.length > 0 && (
-        <section className="mt-14">
-          <div className="flex items-end justify-between">
-            <h2 className="text-[26px] text-plum sm:text-[32px]">Parent reviews</h2>
+        <section className="mt-16">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-line pb-4">
+            <h2 className="text-[24px] text-navy sm:text-[30px]">Parent reviews</h2>
             <p className="text-xs text-mauve">
               {product.rating.toFixed(1)} average · {product.reviewCount} reviews
             </p>
           </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {product.reviews.map((review) => (
-              <blockquote key={review.id} className="card p-4">
+              <blockquote key={review.id} className="rounded-2xl border border-line bg-sand p-4">
                 <div className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star
@@ -299,9 +320,9 @@ export function Product() {
                     />
                   ))}
                 </div>
-                {review.title ? <p className="mt-2 text-sm font-bold text-plum">{review.title}</p> : null}
-                <p className="mt-1 text-[13px] leading-relaxed text-mauve">{review.body}</p>
-                <footer className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-mauve/80">
+                {review.title ? <p className="mt-2 text-sm font-bold text-navy">{review.title}</p> : null}
+                <p className="mt-1 text-[13px] leading-relaxed text-navy/70">{review.body}</p>
+                <footer className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-mauve">
                   {review.authorName}
                 </footer>
               </blockquote>
@@ -311,9 +332,9 @@ export function Product() {
       )}
 
       {product.related.length > 0 && (
-        <section className="mt-14">
-          <h2 className="text-[26px] text-plum sm:text-[32px]">You may also love</h2>
-          <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+        <section className="mt-16">
+          <h2 className="text-[24px] text-navy sm:text-[30px]">You may also love</h2>
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
             {product.related.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}

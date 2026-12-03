@@ -3,35 +3,8 @@ import { Link } from "react-router-dom";
 import { AtSign, Mail, MapPin, MessageCircle, Phone, Share2, Video } from "lucide-react";
 import { api } from "../lib/api";
 import { useCatalogVersion } from "../lib/catalog-store";
+import { defaultContact, resolveContact } from "../lib/contact";
 import type { ContactInfo } from "../types";
-
-const defaultContact: ContactInfo = {
-  email: "babycon.clothing@gmail.com",
-  phone: "+91 95979 58497",
-  address: "Erode, Tamil Nadu, India – 638311",
-  whatsapp:
-    "https://wa.me/919597958497?text=Hi%20Babycon%2C%20I%27d%20like%20to%20know%20more%20about%20your%20baby%20clothing.",
-  instagram: "https://instagram.com",
-  facebook: "https://facebook.com",
-  youtube: "https://youtube.com",
-};
-
-function resolveContact(value?: Partial<ContactInfo> | null): ContactInfo {
-  const text = (key: keyof ContactInfo, keepEmpty = false) => {
-    const candidate = value?.[key];
-    if (typeof candidate !== "string") return defaultContact[key];
-    return candidate.trim() || keepEmpty ? candidate : defaultContact[key];
-  };
-  return {
-    email: text("email"),
-    phone: text("phone"),
-    address: text("address"),
-    whatsapp: text("whatsapp"),
-    instagram: text("instagram", true),
-    facebook: text("facebook", true),
-    youtube: text("youtube", true),
-  };
-}
 
 const quickLinks = [
   { label: "Home", href: "/" },
@@ -41,12 +14,12 @@ const quickLinks = [
   { label: "Wishlist", href: "/wishlist" },
 ];
 
-const support: { label: string; href: string; external?: boolean }[] = [
+const support: { label: string; href: string }[] = [
   { label: "My account", href: "/account" },
   { label: "Track order", href: "/account" },
   { label: "Shipping policy", href: "/" },
   { label: "Returns & refunds", href: "/" },
-  { label: "Contact us", href: "/#contact", external: true },
+  { label: "Contact us", href: "/contact" },
   { label: "Admin studio", href: "/admin" },
 ];
 
@@ -68,95 +41,99 @@ export function Footer() {
   ].filter((item) => item.href.trim().length > 0);
 
   return (
-    <footer className="mt-16 bg-plum text-cream/80">
-      <div className="container-x grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
-        <div>
-          <Link to="/" className="font-display text-3xl font-semibold text-white">
-            babycon<span className="text-rose">.</span>
-          </Link>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-cream/65">
-            Trusted by 20,000+ parents who believe in gentle beginnings for their little ones.
-          </p>
-          <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            {contact.email.trim() ? (
-              <a href={`mailto:${contact.email}`} className="flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Email">
-                <Mail className="size-4" />
-              </a>
-            ) : null}
-            {socials.map(({ label, href, icon: Icon }) => (
-              <a
-                key={label}
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={label}
-                className="flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
-              >
-                <Icon className="size-4" />
-              </a>
-            ))}
+    <footer className="mt-16 bg-white text-navy">
+      <div className="border-t border-line">
+        <div className="container-x grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.5fr_0.8fr_1.1fr]">
+          <div>
+            <Link to="/" className="font-display text-3xl font-semibold tracking-tight text-plum">
+              babycon<span className="text-berry">.</span>
+            </Link>
+            <p className="mt-4 max-w-sm font-display text-[15px] font-bold italic leading-relaxed text-cerulean">
+              Trusted by 20,000+ parents who believe in gentle beginnings for their little ones.
+            </p>
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-mauve">
+              Soft muslin, gentle cotton and hospital-ready newborn essentials, made in small batches.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              {contact.email.trim() ? (
+                <a
+                  href={`mailto:${contact.email}`}
+                  className="flex size-9 items-center justify-center rounded-full bg-blush text-navy transition hover:bg-berry hover:text-white"
+                  aria-label="Email"
+                >
+                  <Mail className="size-4" />
+                </a>
+              ) : null}
+              {socials.map(({ label, href, icon: Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={label}
+                  className="flex size-9 items-center justify-center rounded-full bg-blush text-navy transition hover:bg-berry hover:text-white"
+                >
+                  <Icon className="size-4" />
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose">Quick links</p>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            {quickLinks.map((item) => (
-              <li key={item.label}>
-                <Link to={item.href} className="hover:text-white">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose">Support</p>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            {support.map((item) => (
-              <li key={item.label}>
-                {item.external ? (
-                  <a href={item.href} className="hover:text-white">
-                    {item.label}
-                  </a>
-                ) : (
-                  <Link to={item.href} className="hover:text-white">
+          <div>
+            <p className="font-display text-[17px] font-medium text-navy">Quick links</p>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {quickLinks.map((item) => (
+                <li key={item.label}>
+                  <Link to={item.href} className="text-navy/75 transition hover:text-berry">
                     {item.label}
                   </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose">Visit us</p>
-          <ul className="mt-4 space-y-3 text-sm">
-            <li className="flex gap-2">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-rose" />
-              {contact.address}
-            </li>
-            <li className="flex gap-2">
-              <Phone className="mt-0.5 size-4 shrink-0 text-rose" />
-              <a href={`tel:${contact.phone.replace(/\s+/g, "")}`} className="hover:text-white">
-                {contact.phone}
-              </a>
-            </li>
-            <li className="flex gap-2">
-              <Mail className="mt-0.5 size-4 shrink-0 text-rose" />
-              <a href={`mailto:${contact.email}`} className="break-all hover:text-white">
-                {contact.email}
-              </a>
-            </li>
-          </ul>
+          <div>
+            <p className="font-display text-[17px] font-medium text-navy">Support</p>
+            <ul className="mt-4 space-y-3 text-sm text-navy/75">
+              <li className="flex gap-2">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-cerulean" />
+                {contact.address}
+              </li>
+              <li className="flex gap-2">
+                <Phone className="mt-0.5 size-4 shrink-0 text-cerulean" />
+                <a href={`tel:${contact.phone.replace(/\s+/g, "")}`} className="transition hover:text-berry">
+                  {contact.phone}
+                </a>
+              </li>
+              <li className="flex gap-2">
+                <Mail className="mt-0.5 size-4 shrink-0 text-cerulean" />
+                <a href={`mailto:${contact.email}`} className="break-all transition hover:text-berry">
+                  {contact.email}
+                </a>
+              </li>
+            </ul>
+            <ul className="mt-4 space-y-2 text-sm">
+              {support.slice(0, 4).map((item) => (
+                <li key={item.label}>
+                  <Link to={item.href} className="text-navy/75 transition hover:text-berry">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
 
-      <div className="border-t border-white/10">
-        <div className="container-x flex flex-col items-center justify-between gap-3 py-5 text-[11px] text-cream/55 sm:flex-row">
+      <div className="bg-blush text-navy">
+        <div className="container-x flex flex-col items-center justify-between gap-3 py-5 text-[11px] text-navy/70 sm:flex-row">
           <p>© {new Date().getFullYear()} Babycon. All rights reserved.</p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <Link to="/" className="hover:text-berry">Shipping policy</Link>
+            <Link to="/" className="hover:text-berry">Returns</Link>
+            <Link to="/contact" className="hover:text-berry">Contact information</Link>
+          </div>
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-navy/75">
             <span>Visa</span>
             <span>Mastercard</span>
             <span>UPI</span>

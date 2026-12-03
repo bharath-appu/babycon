@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
+  ChevronRight,
   Heart,
+  Home,
+  LayoutGrid,
+  Mail,
   Menu,
   Search,
   Settings2,
@@ -21,6 +25,15 @@ const iconClass =
 
 const navClass =
   "rounded-full px-3 py-2 text-[12.5px] font-semibold text-navy/80 transition hover:bg-blush hover:text-berry";
+
+const mobileLinks = [
+  { label: "Home", to: "/", icon: Home },
+  { label: "Shop by Age", to: "/#shop-by-age", icon: Sparkles },
+  { label: "Categories", to: "/shop", icon: LayoutGrid },
+  { label: "Account", to: "/account", icon: User },
+  { label: "Wishlist", to: "/wishlist", icon: Heart },
+  { label: "Contact Us", to: "/contact", icon: Mail },
+];
 
 export function Header() {
   const { count, setDrawerOpen, wishlist } = useShop();
@@ -49,22 +62,36 @@ export function Header() {
     };
   }, [open]);
 
+  function handleMobileNav(to: string) {
+    setOpen(false);
+    if (to === "/#shop-by-age") {
+      if (window.location.pathname !== "/") {
+        navigate("/");
+        window.setTimeout(() => {
+          document.getElementById("shop-by-age")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 150);
+      } else {
+        document.getElementById("shop-by-age")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }
+
   return (
     <header className="sticky top-0 z-40">
-      <div className="overflow-hidden bg-plum text-white">
+      <div className="overflow-hidden border-b border-line bg-blush text-navy">
         <div className="flex w-max marquee">
           {[0, 1].map((copy) => (
-            <div key={copy} className="flex shrink-0 items-center gap-10 py-2 pr-10 text-[11px] font-medium tracking-wide">
-              <span>🎁 FREE SHIPPING on all orders above ₹1999</span>
-              <span>✦ Welcome to the Babycon store</span>
-              <span>✦ Gentle muslin · made in small batches</span>
-              <span>✦ Loved by 20,000+ parents</span>
+            <div key={copy} className="flex shrink-0 items-center gap-10 py-2.5 pr-10 text-[11px] font-semibold tracking-[0.06em]">
+              <span className="text-berry">🎁 FREE SHIPPING on all orders above ₹1999</span>
+              <span className="text-navy/75">✦ Welcome to the Babycon store</span>
+              <span className="text-navy/75">✦ Gentle muslin · made in small batches</span>
+              <span className="text-navy/75">✦ Loved by 20,000+ parents</span>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="border-b border-line bg-white/95 shadow-[0_14px_40px_-38px_rgba(89,37,58,0.7)] backdrop-blur-xl">
+      <div className="border-b border-line bg-white/95 shadow-[0_16px_40px_-40px_rgba(23,30,69,0.55)] backdrop-blur-xl">
         <div className="container-x flex h-16 items-center gap-2 sm:h-[72px]">
           <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="size-5" />
@@ -150,6 +177,9 @@ export function Header() {
             <NavLink to="/collections/newborn-comfort-combo-set" className={navClass}>
               Combos
             </NavLink>
+            <NavLink to="/contact" className={({ isActive }) => `${navClass} ${isActive ? "bg-blush text-berry" : ""}`}>
+              Contact
+            </NavLink>
           </nav>
 
           <div className="ml-auto flex items-center gap-0.5">
@@ -227,40 +257,38 @@ export function Header() {
               <X className="size-5" />
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto px-5 py-5">
-            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-cerulean">
-              <Sparkles className="size-3.5" /> Shop by age
-            </p>
-            <ul className="mt-2">
-              {ageGroups.map((item) => (
-                <li key={item.id}>
-                  <Link to={item.href} onClick={() => setOpen(false)} className="block border-b border-line py-3 text-sm text-navy">
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.16em] text-cerulean">Categories</p>
-            <ul className="mt-2 grid grid-cols-2 gap-x-4">
-              {categories.map((category) => (
-                <li key={category.slug}>
-                  <Link to={`/shop?category=${category.slug}`} onClick={() => setOpen(false)} className="block py-2 text-[13px] text-navy/75">
-                    {category.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 grid grid-cols-2 gap-2">
-              <Link to="/account" onClick={() => setOpen(false)} className="btn btn-outline h-10 text-xs">
-                Account
-              </Link>
-              <Link to="/wishlist" onClick={() => setOpen(false)} className="btn btn-outline h-10 text-xs">
-                Wishlist
-              </Link>
-              <Link to="/admin" onClick={() => setOpen(false)} className="btn btn-primary col-span-2 h-10 text-xs">
-                <Settings2 className="size-4" /> Admin studio
-              </Link>
-            </div>
+          <div className="flex-1 overflow-y-auto px-3 py-4">
+            <nav aria-label="Mobile navigation">
+              <ul className="space-y-1">
+                {mobileLinks.map(({ label, to, icon: Icon }) => (
+                  <li key={label}>
+                    <Link
+                      to={to}
+                      onClick={(event) => {
+                        if (to === "/#shop-by-age") {
+                          event.preventDefault();
+                          handleMobileNav(to);
+                        } else {
+                          setOpen(false);
+                        }
+                      }}
+                      className="flex items-center gap-3 rounded-xl px-2 py-3 text-sm font-semibold text-navy transition hover:bg-blush hover:text-berry"
+                    >
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blush text-berry">
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="flex-1">{label}</span>
+                      {label === "Wishlist" && wishlist.length > 0 ? (
+                        <span className="rounded-full bg-berry px-2 py-0.5 text-[10px] font-bold text-white">
+                          {wishlist.length}
+                        </span>
+                      ) : null}
+                      <ChevronRight className="size-4 text-mauve" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </div>
         </div>
       </div>

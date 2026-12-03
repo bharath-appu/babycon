@@ -216,7 +216,7 @@ function AdminGate() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f6f1ee] lg:grid lg:grid-cols-[1.05fr_1fr]">
+    <div className="min-h-screen bg-sand lg:grid lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden overflow-hidden bg-plum px-14 py-12 text-cream lg:flex lg:flex-col">
         <div
           aria-hidden
@@ -654,7 +654,7 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
   }, [catalog, media, section, search, previews, displayUrl, upload, commit, update, notify, moveToTrash, moveManyToTrash, restoreTrash, deleteFromTrash, emptyTrash, updateContact]);
 
   return (
-    <div className="min-h-screen bg-[#fbf8fa] text-navy">
+    <div className="min-h-screen bg-sand text-navy">
       {sidebarOpen ? (
         <div className="fixed inset-0 z-40 bg-plum/20 backdrop-blur-[2px] lg:hidden">
           <button aria-label="Close sidebar" className="absolute inset-0" onClick={() => setSidebarOpen(false)} />
@@ -689,7 +689,7 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
                   setSidebarOpen(false);
                 }}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition ${
-                  active ? "bg-blush text-berry" : "text-navy/70 hover:bg-[#fbf1f5] hover:text-berry"
+                  active ? "bg-blush text-berry" : "text-navy/70 hover:bg-blush hover:text-berry"
                 }`}
               >
                 <Icon className="size-4" /> {item.label}
@@ -698,7 +698,7 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
           })}
         </nav>
         <div className="border-t border-line p-4">
-          <div className="rounded-xl bg-[#fbf1f5] p-3">
+          <div className="rounded-xl bg-blush p-3">
             <p className="truncate text-xs font-semibold text-plum">{user.name}</p>
             <p className="truncate text-[10px] text-mauve">{user.email}</p>
           </div>
@@ -734,7 +734,7 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
                 <Check className="size-3.5 text-cerulean" /> Saved {savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </span>
             ) : null}
-            <label className="hidden items-center gap-2 rounded-full border border-[#e7ded9] bg-white px-3 py-2 sm:flex">
+            <label className="hidden items-center gap-2 rounded-full border border-line bg-white px-3 py-2 sm:flex">
               <Search className="size-3.5 text-mauve" />
               <input
                 value={search}
@@ -770,7 +770,7 @@ function StudioLoader() {
 
 function Panel({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[#e7ded9] bg-white p-5 shadow-[0_18px_50px_-45px_rgba(46,24,34,0.6)]">
+    <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_50px_-45px_rgba(23,30,69,0.6)]">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-plum">{title}</h2>
@@ -812,7 +812,7 @@ function Dashboard({
             <button
               key={card.label}
               onClick={() => onNavigate(card.section)}
-              className="rounded-2xl border border-[#e7ded9] bg-white p-5 text-left transition hover:-translate-y-1 hover:shadow-xl"
+              className="rounded-2xl border border-line bg-white p-5 text-left transition hover:-translate-y-1 hover:shadow-xl"
             >
               <span className="flex size-10 items-center justify-center rounded-xl bg-blush text-berry">
                 <Icon className="size-5" />
@@ -839,7 +839,7 @@ function Dashboard({
               <button
                 key={item.label}
                 onClick={() => onNavigate(item.section)}
-                className="flex items-center gap-3 rounded-xl border border-[#e7ded9] p-3 text-left text-xs font-semibold text-navy transition hover:border-berry hover:text-berry"
+                className="flex items-center gap-3 rounded-xl border border-line p-3 text-left text-xs font-semibold text-navy transition hover:border-berry hover:text-berry"
               >
                 <Icon className="size-4" /> {item.label} <ArrowUpRight className="ml-auto size-3.5" />
               </button>
@@ -861,7 +861,7 @@ function Dashboard({
             <Link
               key={item.label}
               to={item.href}
-              className="flex items-center gap-2 rounded-xl border border-[#e7ded9] px-3 py-2.5 text-xs font-semibold text-navy transition hover:border-berry hover:text-berry"
+              className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs font-semibold text-navy transition hover:border-berry hover:text-berry"
             >
               {item.label} <ExternalLink className="ml-auto size-3.5" />
             </Link>
@@ -875,7 +875,7 @@ function Dashboard({
             <thead className="text-[10px] uppercase tracking-[0.12em] text-mauve">
               <tr><th className="pb-2">Product</th><th className="pb-2">Category</th><th className="pb-2">Price</th><th className="pb-2">Stock</th></tr>
             </thead>
-            <tbody className="divide-y divide-[#f0e7e3]">
+            <tbody className="divide-y divide-line">
               {[...catalog.products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6).map((product) => (
                 <tr key={product.id}>
                   <td className="py-2.5 font-semibold text-navy">{product.name}</td>
@@ -986,7 +986,7 @@ function Products({
           </div>
         }
       >
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-[#fbf8f6] px-3 py-2">
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-sand px-3 py-2">
           <div className="flex min-w-[180px] flex-1 items-center gap-2">
             <Search className="size-4 text-mauve" />
             <input
@@ -1002,7 +1002,7 @@ function Products({
               checked={allSelected}
               onChange={() => setSelected(allSelected ? [] : products.map((product) => product.id))}
               aria-label="Select all products"
-              className="size-4 accent-[#78244c]"
+              className="size-4 accent-berry"
             />
             <span className="text-[11px] font-semibold text-navy/70">
               Select all
@@ -1027,8 +1027,8 @@ function Products({
               return (
                 <article
                   key={product.id}
-                  className={`flex flex-col rounded-2xl border bg-white p-3 shadow-[0_18px_50px_-45px_rgba(46,24,34,0.6)] transition hover:-translate-y-0.5 hover:shadow-lg ${
-                    selected.includes(product.id) ? "border-berry/50 ring-2 ring-berry/10" : "border-[#eee5e1]"
+                  className={`flex flex-col rounded-2xl border bg-white p-3 shadow-[0_18px_50px_-45px_rgba(23,30,69,0.6)] transition hover:-translate-y-0.5 hover:shadow-lg ${
+                    selected.includes(product.id) ? "border-berry/50 ring-2 ring-berry/10" : "border-line"
                   }`}
                 >
                   <div className="flex gap-3">
@@ -1049,7 +1049,7 @@ function Products({
                         checked={selected.includes(product.id)}
                         onChange={() => toggleSelected(product.id)}
                         aria-label={`Select ${product.name}`}
-                        className="absolute left-1.5 top-1.5 size-4 accent-[#78244c]"
+                        className="absolute left-1.5 top-1.5 size-4 accent-berry"
                       />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -1057,7 +1057,7 @@ function Products({
                         {product.name || "Untitled product"}
                       </p>
                       <p className="mt-0.5 truncate text-[10px] text-mauve">{product.sku || product.slug || "No SKU"}</p>
-                      <span className="mt-1.5 inline-flex max-w-full truncate rounded-full bg-[#fbf1f5] px-2 py-0.5 text-[10px] font-bold text-berry">
+                      <span className="mt-1.5 inline-flex max-w-full truncate rounded-full bg-blush px-2 py-0.5 text-[10px] font-bold text-berry">
                         {product.category.name || "Uncategorized"}
                       </span>
                     </div>
@@ -1075,22 +1075,22 @@ function Products({
                           ? "bg-berry/10 text-berry"
                           : lowStock
                             ? "bg-[#fff4e5] text-[#a16207]"
-                            : "bg-[#eef6f1] text-[#2f6b46]"
+                            : "bg-blush text-cerulean"
                       }`}
                     >
                       <Package className="size-3" />
                       {outOfStock ? "Out of stock" : lowStock ? `Low · ${product.stock}` : `In stock · ${product.stock}`}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#f4efec] px-2 py-1 text-[10px] font-semibold text-mauve">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-1 text-[10px] font-semibold text-mauve">
                       <ImageIcon className="size-3" /> {product.images.length}
                     </span>
                     {product.sizes.length > 0 ? (
-                      <span className="rounded-full bg-[#f4efec] px-2 py-1 text-[10px] font-semibold text-mauve">
+                      <span className="rounded-full bg-sand px-2 py-1 text-[10px] font-semibold text-mauve">
                         {product.sizes.length} sizes
                       </span>
                     ) : null}
                     {product.colors.length > 0 ? (
-                      <span className="rounded-full bg-[#f4efec] px-2 py-1 text-[10px] font-semibold text-mauve">
+                      <span className="rounded-full bg-sand px-2 py-1 text-[10px] font-semibold text-mauve">
                         {product.colors.length} colors
                       </span>
                     ) : null}
@@ -1114,7 +1114,7 @@ function Products({
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-center gap-2 border-t border-[#f0e7e3] pt-3">
+                  <div className="mt-3 flex items-center gap-2 border-t border-line pt-3">
                     <button
                       onClick={() => setEditing(clone(product))}
                       className="btn btn-outline h-8 flex-1 text-[11px]"
@@ -1211,7 +1211,7 @@ function ProductEditor({
     <div className="fixed inset-0 z-[55] flex justify-end bg-plum/40">
       <button className="absolute inset-0" onClick={onCancel} aria-label="Close editor" />
       <div className="relative flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#eee5e1] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <div>
             <p className="eyebrow text-cerulean">Product editor</p>
             <h2 className="text-xl font-semibold text-plum">{product.name || "New product"}</h2>
@@ -1290,7 +1290,7 @@ function ProductEditor({
             </AdminField>
           </div>
 
-          <div className="rounded-2xl border border-line bg-[#fbf8fa] p-4">
+          <div className="rounded-2xl border border-line bg-sand p-4">
             <p className="eyebrow text-cerulean">Connections</p>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <AdminField label="Related products (hold Ctrl/Cmd to pick more)">
@@ -1359,7 +1359,7 @@ function ProductEditor({
               type="checkbox"
               checked={draft.isFeatured}
               onChange={(event) => set("isFeatured", event.target.checked)}
-              className="size-4 accent-[#78244c]"
+              className="size-4 accent-berry"
             />
             Feature this product on the storefront
           </label>
@@ -1367,14 +1367,14 @@ function ProductEditor({
           <div>
             <div className="mb-2 flex items-center justify-between">
               <p className="text-xs font-semibold text-navy/70">Images · {draft.images.length}</p>
-              <label className="cursor-pointer rounded-full border border-[#e7ded9] px-3 py-1.5 text-[11px] font-bold text-berry hover:bg-blush">
+              <label className="cursor-pointer rounded-full border border-line px-3 py-1.5 text-[11px] font-bold text-berry hover:bg-blush">
                 {saving ? "Uploading…" : "Upload images"}
                 <input type="file" accept="image/*" multiple className="hidden" onChange={(event) => addImages(event.target.files)} />
               </label>
             </div>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {draft.images.map((image, index) => (
-                <div key={`${image.url}-${index}`} className="group relative overflow-hidden rounded-xl border border-[#eee5e1] bg-blush">
+                <div key={`${image.url}-${index}`} className="group relative overflow-hidden rounded-xl border border-line bg-blush">
                   <img src={displayUrl(image.url)} alt={image.altText} className="aspect-square w-full object-cover" />
                   <div className="absolute inset-x-0 bottom-0 flex justify-between bg-white/90 p-1 opacity-0 transition group-hover:opacity-100">
                     <button type="button" onClick={() => moveImage(index, -1)} className="px-1 text-[10px] text-mauve">←</button>
@@ -1389,7 +1389,7 @@ function ProductEditor({
                   </div>
                 </div>
               ))}
-              <label className="flex aspect-square cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#dccfc9] text-mauve hover:border-berry hover:text-berry">
+              <label className="flex aspect-square cursor-pointer items-center justify-center rounded-xl border border-dashed border-line text-mauve hover:border-berry hover:text-berry">
                 <Plus className="size-5" />
                 <input type="file" accept="image/*" multiple className="hidden" onChange={(event) => addImages(event.target.files)} />
               </label>
@@ -1397,7 +1397,7 @@ function ProductEditor({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#eee5e1] px-6 py-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">
           {canDelete ? (
             <button onClick={onDelete} className="btn btn-outline mr-auto h-10 border-berry/30 px-4 text-xs text-berry hover:border-berry">
               <Trash2 className="size-4" /> Move to trash
@@ -1454,7 +1454,7 @@ function Categories({
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {catalog.categories.map((category) => (
-            <div key={category.id} className="flex items-center gap-3 rounded-xl border border-[#eee5e1] p-3">
+            <div key={category.id} className="flex items-center gap-3 rounded-xl border border-line p-3">
               <img src={category.image ? displayUrl(category.image) : ""} alt="" className="size-12 rounded-lg bg-blush object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-navy">{category.name}</p>
@@ -1536,7 +1536,7 @@ function Collections({
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {catalog.collections.map((collection) => (
-            <div key={collection.id} className="flex items-center gap-3 rounded-xl border border-[#eee5e1] p-3">
+            <div key={collection.id} className="flex items-center gap-3 rounded-xl border border-line p-3">
               <img src={collection.image ? displayUrl(collection.image) : ""} alt="" className="size-12 rounded-lg bg-blush object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-navy">{collection.name}</p>
@@ -1608,7 +1608,7 @@ function SimpleEditor<T extends { id: string; name: string; slug: string; image?
     <div className="fixed inset-0 z-[55] flex justify-end bg-plum/40">
       <button className="absolute inset-0" onClick={onCancel} aria-label="Close editor" />
       <div className="relative flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#eee5e1] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 className="text-xl font-semibold text-plum">{title} editor</h2>
           <button onClick={onCancel} className="rounded-full p-2 text-mauve hover:bg-blush" aria-label="Close"><X className="size-5" /></button>
         </div>
@@ -1641,14 +1641,14 @@ function SimpleEditor<T extends { id: string; name: string; slug: string; image?
               type="checkbox"
               checked={Boolean(draft.isFeatured)}
               onChange={(event) => setDraft({ ...draft, isFeatured: event.target.checked } as T)}
-              className="size-4 accent-[#78244c]"
+              className="size-4 accent-berry"
             />
             Feature this item
           </label>
           <div>
             <p className="mb-2 text-[11px] font-semibold text-navy/70">Image</p>
             {image ? <img src={displayUrl(image)} alt="" className="mb-2 aspect-video w-full rounded-xl object-cover" /> : null}
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#e7ded9] px-3 py-2 text-[11px] font-bold text-berry hover:bg-blush">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line px-3 py-2 text-[11px] font-bold text-berry hover:bg-blush">
               <Upload className="size-3.5" /> Upload image
               <input
                 type="file"
@@ -1662,7 +1662,7 @@ function SimpleEditor<T extends { id: string; name: string; slug: string; image?
             </label>
           </div>
         </div>
-        <div className="flex justify-end gap-2 border-t border-[#eee5e1] px-6 py-4">
+        <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
           <button onClick={onCancel} className="btn btn-outline h-10 px-5 text-xs">Cancel</button>
           <button onClick={() => onSave({ ...draft, slug: draft.slug || slugify(draft.name) })} className="btn btn-primary h-10 px-6 text-xs">
             <Save className="size-4" /> Save
@@ -1717,7 +1717,7 @@ function MediaLibrary({
             handleFiles(event.dataTransfer.files);
           }}
           className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed py-12 text-center transition ${
-            dragging ? "border-berry bg-blush" : "border-[#dccfc9] bg-[#fbf8f6] hover:border-cerulean"
+            dragging ? "border-berry bg-blush" : "border-line bg-sand hover:border-cerulean"
           }`}
         >
           <Upload className="size-7 text-berry" />
@@ -1736,7 +1736,7 @@ function MediaLibrary({
               const ref = `media:${item.id}`;
               const isHero = catalog.heroVideo === ref;
               return (
-                <div key={item.id} className={`overflow-hidden rounded-xl border bg-white ${isHero ? "border-cerulean ring-2 ring-cerulean/15" : "border-[#eee5e1]"}`}>
+                <div key={item.id} className={`overflow-hidden rounded-xl border bg-white ${isHero ? "border-cerulean ring-2 ring-cerulean/15" : "border-line"}`}>
                   <div className="relative aspect-square bg-blush">
                     {item.type.startsWith("video") ? (
                       <video src={displayUrl(ref)} muted loop autoPlay playsInline className="size-full object-cover" />
@@ -1787,7 +1787,7 @@ function ContentEditor({
 
   return (
     <Panel title="Home page content" subtitle="Edit the banners, customer reviews and FAQs shown on the home page.">
-      <div className="mb-5 flex gap-1 rounded-full bg-[#f4ede9] p-1">
+      <div className="mb-5 flex gap-1 rounded-full bg-sand p-1">
         {contentTabs.map((item) => {
           const Icon = item.icon;
           return (
@@ -1807,7 +1807,7 @@ function ContentEditor({
       {tab === "banners" ? (
         <div className="grid gap-3 md:grid-cols-2">
           {catalog.banners.map((banner, index) => (
-            <div key={banner.key} className="rounded-xl border border-[#eee5e1] p-3">
+            <div key={banner.key} className="rounded-xl border border-line p-3">
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-mauve">Banner {index + 1}</p>
                 <button
@@ -1826,7 +1826,7 @@ function ContentEditor({
               <ContentInput label="CTA link" value={banner.ctaHref ?? ""} onChange={(value) => mutate((draft) => { draft.banners[index].ctaHref = value; })} />
               <div className="mt-2 flex items-center gap-2">
                 {banner.image ? <img src={displayUrl(banner.image)} alt="" className="size-12 rounded-lg object-cover" /> : null}
-                <label className="cursor-pointer rounded-full border border-[#e7ded9] px-3 py-1.5 text-[10px] font-bold text-berry hover:bg-blush">
+                <label className="cursor-pointer rounded-full border border-line px-3 py-1.5 text-[10px] font-bold text-berry hover:bg-blush">
                   Upload image
                   <input
                     type="file"
@@ -1859,7 +1859,7 @@ function ContentEditor({
                 } as Banner);
               })
             }
-            className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-[#dccfc9] text-xs font-semibold text-mauve hover:border-berry hover:text-berry"
+            className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-line text-xs font-semibold text-mauve hover:border-berry hover:text-berry"
           >
             <Plus className="mr-1 size-4" /> Add banner
           </button>
@@ -1869,7 +1869,7 @@ function ContentEditor({
       {tab === "testimonials" ? (
         <div className="grid gap-3 md:grid-cols-2">
           {catalog.testimonials.map((testimonial, index) => (
-            <div key={testimonial.id} className="rounded-xl border border-[#eee5e1] p-3">
+            <div key={testimonial.id} className="rounded-xl border border-line p-3">
               <div className="flex justify-between">
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-mauve">Review {index + 1}</p>
                 <button onClick={() => onTrash("testimonial", testimonial.authorName, testimonial)} className="text-mauve hover:text-berry" aria-label={`Move testimonial ${index + 1} to trash`}>
@@ -1896,7 +1896,7 @@ function ContentEditor({
                 } as Testimonial);
               })
             }
-            className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-[#dccfc9] text-xs font-semibold text-mauve hover:border-berry hover:text-berry"
+            className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-line text-xs font-semibold text-mauve hover:border-berry hover:text-berry"
           >
             <Plus className="mr-1 size-4" /> Add testimonial
           </button>
@@ -1906,7 +1906,7 @@ function ContentEditor({
       {tab === "faqs" ? (
         <div className="space-y-3">
           {catalog.faqs.map((faq, index) => (
-            <div key={faq.id} className="rounded-xl border border-[#eee5e1] p-3">
+            <div key={faq.id} className="rounded-xl border border-line p-3">
               <div className="flex justify-between">
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-mauve">FAQ {index + 1}</p>
                 <button onClick={() => onTrash("faq", faq.question, faq)} className="text-mauve hover:text-berry" aria-label={`Move FAQ ${index + 1} to trash`}>
@@ -1926,7 +1926,7 @@ function ContentEditor({
                 draft.faqs.push({ id: `faq_${Date.now()}`, question: "New question?", answer: "Add an answer here.", category: "General" } as Faq);
               })
             }
-            className="flex w-full items-center justify-center rounded-xl border border-dashed border-[#dccfc9] py-4 text-xs font-semibold text-mauve hover:border-berry hover:text-berry"
+            className="flex w-full items-center justify-center rounded-xl border border-dashed border-line py-4 text-xs font-semibold text-mauve hover:border-berry hover:text-berry"
           >
             <Plus className="mr-1 size-4" /> Add FAQ
           </button>
@@ -2030,7 +2030,7 @@ function OrdersSection({ notify }: { notify: (message: string) => void }) {
               <thead className="text-[10px] uppercase tracking-[0.12em] text-mauve">
                 <tr><th className="pb-2">Order</th><th className="pb-2">Customer</th><th className="pb-2">Total</th><th className="pb-2">Payment</th><th className="pb-2">Status</th></tr>
               </thead>
-              <tbody className="divide-y divide-[#f0e7e3]">
+              <tbody className="divide-y divide-line">
                 {orders.map((order, index) => (
                   <tr key={order.id}>
                     <td className="py-2.5 font-semibold text-navy">{order.number}</td>
@@ -2038,7 +2038,7 @@ function OrdersSection({ notify }: { notify: (message: string) => void }) {
                     <td className="py-2.5 text-plum">₹{order.total}</td>
                     <td className="py-2.5 text-mauve">{order.paymentMethod}</td>
                     <td className="py-2.5">
-                      <select value={order.status} onChange={(event) => setStatus(index, event.target.value)} className="rounded-lg border border-[#e7ded9] bg-white px-2 py-1 text-[11px]">
+                      <select value={order.status} onChange={(event) => setStatus(index, event.target.value)} className="rounded-lg border border-line bg-white px-2 py-1 text-[11px]">
                         {["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"].map((status) => (
                           <option key={status}>{status}</option>
                         ))}
@@ -2117,11 +2117,11 @@ function TrashSection({
             {items.map((item) => {
               const preview = previewUrl(item);
               return (
-                <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#eee5e1] bg-white p-3">
+                <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-white p-3">
                   {preview ? (
                     <img src={displayUrl(preview)} alt="" className="size-12 rounded-lg bg-blush object-cover" />
                   ) : (
-                    <span className="flex size-12 items-center justify-center rounded-lg bg-[#fbf1f5] text-berry">
+                    <span className="flex size-12 items-center justify-center rounded-lg bg-blush text-berry">
                       <Trash2 className="size-4" />
                     </span>
                   )}
@@ -2189,15 +2189,15 @@ function Settings({
     <div className="space-y-6">
       <Panel title="How to update your store" subtitle="Everything on this page changes what customers see on the live storefront.">
         <div className="grid gap-3 text-xs sm:grid-cols-3">
-          <div className="rounded-xl bg-[#fbf8f6] p-3">
+          <div className="rounded-xl bg-sand p-3">
             <p className="font-bold text-navy">1. Contact details</p>
             <p className="mt-1 leading-relaxed text-mauve">Phone, email, address, WhatsApp and social links. Edit them, then click <strong className="text-navy">Save contact links</strong>.</p>
           </div>
-          <div className="rounded-xl bg-[#fbf8f6] p-3">
+          <div className="rounded-xl bg-sand p-3">
             <p className="font-bold text-navy">2. Home page look</p>
             <p className="mt-1 leading-relaxed text-mauve">Change the hero video, cover photo and the round <strong className="text-navy">Shop by age</strong> photos.</p>
           </div>
-          <div className="rounded-xl bg-[#fbf8f6] p-3">
+          <div className="rounded-xl bg-sand p-3">
             <p className="font-bold text-navy">3. Shop by age circles</p>
             <p className="mt-1 leading-relaxed text-mauve">Add a new circle, rename it, change its link or delete it. Click <strong className="text-navy">Save age circles</strong> when finished.</p>
           </div>
@@ -2212,7 +2212,7 @@ function Settings({
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => onHero("/videos/hero.mp4")}
-            className={`rounded-full border px-4 py-2 text-xs font-bold ${catalog.heroVideo === "/videos/hero.mp4" ? "border-plum bg-plum text-white" : "border-[#e7ded9] bg-white text-navy"}`}
+            className={`rounded-full border px-4 py-2 text-xs font-bold ${catalog.heroVideo === "/videos/hero.mp4" ? "border-plum bg-plum text-white" : "border-line bg-white text-navy"}`}
           >
             Bundled default
           </button>
@@ -2220,7 +2220,7 @@ function Settings({
             <button
               key={item.id}
               onClick={() => onHero(`media:${item.id}`)}
-              className={`rounded-full border px-4 py-2 text-xs font-bold ${catalog.heroVideo === `media:${item.id}` ? "border-plum bg-plum text-white" : "border-[#e7ded9] bg-white text-navy"}`}
+              className={`rounded-full border px-4 py-2 text-xs font-bold ${catalog.heroVideo === `media:${item.id}` ? "border-plum bg-plum text-white" : "border-line bg-white text-navy"}`}
             >
               {item.name}
             </button>
@@ -2233,7 +2233,7 @@ function Settings({
         <div className="flex flex-wrap items-center gap-4">
           <img src={displayUrl(catalog.heroPoster)} alt="Current hero poster" className="h-24 w-40 rounded-xl object-cover" />
           <div>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#e7ded9] bg-white px-4 py-2 text-xs font-bold text-berry hover:bg-blush">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-xs font-bold text-berry hover:bg-blush">
               <Upload className="size-3.5" /> Upload cover photo
               <input
                 type="file"
@@ -2259,9 +2259,9 @@ function Settings({
 
       <Panel title="Store details" subtitle="These come from Contact details above and appear in the storefront footer.">
         <div className="grid gap-3 text-xs text-mauve sm:grid-cols-3">
-          <div className="rounded-xl bg-[#fbf8f6] p-3"><p className="font-bold text-navy">Location</p><p className="mt-1">{contact.address}</p></div>
-          <div className="rounded-xl bg-[#fbf8f6] p-3"><p className="font-bold text-navy">Email</p><p className="mt-1 break-all">{contact.email}</p></div>
-          <div className="rounded-xl bg-[#fbf8f6] p-3"><p className="font-bold text-navy">Phone</p><p className="mt-1">{contact.phone}</p></div>
+          <div className="rounded-xl bg-sand p-3"><p className="font-bold text-navy">Location</p><p className="mt-1">{contact.address}</p></div>
+          <div className="rounded-xl bg-sand p-3"><p className="font-bold text-navy">Email</p><p className="mt-1 break-all">{contact.email}</p></div>
+          <div className="rounded-xl bg-sand p-3"><p className="font-bold text-navy">Phone</p><p className="mt-1">{contact.phone}</p></div>
         </div>
       </Panel>
 
@@ -2337,13 +2337,13 @@ function AgeCirclesPanel({
       }
     >
       {draft.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#dccfc9] py-8 text-center text-xs text-mauve">
+        <p className="rounded-xl border border-dashed border-line py-8 text-center text-xs text-mauve">
           No age circles yet. Click <strong className="text-navy">Add circle</strong> to create one.
         </p>
       ) : (
         <div className="space-y-3">
           {draft.map((group, index) => (
-            <div key={group.id} className="grid gap-3 rounded-xl border border-[#eee5e1] p-3 sm:grid-cols-[104px_1fr_auto]">
+            <div key={group.id} className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-[104px_1fr_auto]">
               <div className="text-center">
                 {group.image ? (
                   <img src={displayUrl(group.image)} alt={group.label} className="mx-auto aspect-square w-24 rounded-full object-cover" />
@@ -2382,7 +2382,7 @@ function AgeCirclesPanel({
                   disabled={index === 0}
                   title="Move left"
                   aria-label="Move circle left"
-                  className="rounded-lg border border-[#e7ded9] px-2 py-1.5 text-xs text-navy disabled:opacity-30"
+                  className="rounded-lg border border-line px-2 py-1.5 text-xs text-navy disabled:opacity-30"
                 >
                   ←
                 </button>
@@ -2391,7 +2391,7 @@ function AgeCirclesPanel({
                   disabled={index === draft.length - 1}
                   title="Move right"
                   aria-label="Move circle right"
-                  className="rounded-lg border border-[#e7ded9] px-2 py-1.5 text-xs text-navy disabled:opacity-30"
+                  className="rounded-lg border border-line px-2 py-1.5 text-xs text-navy disabled:opacity-30"
                 >
                   →
                 </button>
