@@ -298,7 +298,7 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
           <div className="relative overflow-hidden rounded-[28px] border border-line bg-white p-7 shadow-[0_40px_90px_-60px_rgba(46,24,34,0.55)] sm:p-9">
             <Doodle name="sparkle" className="right-4 top-4 size-6" />
             <Doodle name="cloud" className="doodle-float -right-2 top-10 size-10 opacity-60" />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#fbe6ee,#f8dde7)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-berry">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#f8c8dc,#fff1f5)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-berry">
               <LockKeyhole className="size-3" /> Studio access
             </span>
             <h2 className="mt-4 font-display text-[30px] leading-tight text-plum">Admin login</h2>
@@ -308,7 +308,7 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
               <label className="block text-xs font-semibold text-navy/70">
                 Password
                 <div className="relative mt-1.5">
-                  <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#a86b00]" />
+                  <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-berry" />
                   <input
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
@@ -789,7 +789,7 @@ function StudioLoader() {
 
 function Panel({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_50px_-45px_rgba(23,30,69,0.6)]">
+    <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_50px_-45px_rgba(81,64,71,0.4)]">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-plum">{title}</h2>
@@ -1046,7 +1046,7 @@ function Products({
               return (
                 <article
                   key={product.id}
-                  className={`flex flex-col rounded-2xl border bg-white p-3 shadow-[0_18px_50px_-45px_rgba(23,30,69,0.6)] transition hover:-translate-y-0.5 hover:shadow-lg ${
+                  className={`flex flex-col rounded-2xl border bg-white p-3 shadow-[0_18px_50px_-45px_rgba(81,64,71,0.4)] transition hover:-translate-y-0.5 hover:shadow-lg ${
                     selected.includes(product.id) ? "border-berry/50 ring-2 ring-berry/10" : "border-line"
                   }`}
                 >

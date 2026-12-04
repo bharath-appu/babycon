@@ -29,14 +29,14 @@ function LinkList({ links }: { links: FooterLink[] }) {
               href={link.href}
               target="_blank"
               rel="noreferrer"
-              className="inline-block leading-snug text-plum underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
+              className="inline-block leading-snug text-plum underline-offset-4 transition hover:text-berry hover:underline"
             >
               {link.label}
             </a>
           ) : (
             <Link
               to={link.href}
-              className="inline-block leading-snug text-plum underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
+              className="inline-block leading-snug text-plum underline-offset-4 transition hover:text-berry hover:underline"
             >
               {link.label}
             </Link>
@@ -98,12 +98,12 @@ export function Footer() {
   return (
     <footer className="mt-16">
       {/* Brand promise band */}
-      <div className="bg-plum text-white">
+      <div className="bg-plum text-cream">
         <div className="container-x flex flex-col items-center gap-1.5 py-9 text-center">
           <p className="font-display text-[clamp(22px,3.4vw,34px)] font-semibold leading-tight tracking-tight">
             Babycon Promise
           </p>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/80 sm:text-xs">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-cream/75 sm:text-xs">
             Buy better · Buy less · Wear more
           </p>
         </div>
@@ -142,12 +142,12 @@ export function Footer() {
                     }
                   }}
                   placeholder="Enter your email"
-                  className="h-[52px] w-full min-w-0 rounded-full border border-[#b0426a]/30 bg-[#fff5f8] px-6 text-[15px] text-plum outline-none placeholder:text-plum/55 focus:border-plum focus:bg-white focus:ring-2 focus:ring-plum/15 md:h-12 md:flex-1"
+                  className="h-[52px] w-full min-w-0 rounded-full border border-berry/30 bg-white px-6 text-[15px] text-plum outline-none placeholder:text-plum/55 focus:border-berry focus:bg-white focus:ring-2 focus:ring-berry/15 md:h-12 md:flex-1"
                 />
                 <button
                   type="submit"
                   disabled={status === "sending"}
-                  className="inline-flex h-[52px] items-center justify-center rounded-full bg-plum px-7 text-xs font-bold uppercase tracking-[0.18em] text-white transition hover:bg-[#6a2740] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baker-ink/40 disabled:cursor-not-allowed disabled:opacity-60 md:h-12"
+                  className="inline-flex h-[52px] items-center justify-center rounded-full bg-plum px-7 text-xs font-bold uppercase tracking-[0.18em] text-white transition hover:bg-berry focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baker-ink/40 disabled:cursor-not-allowed disabled:opacity-60 md:h-12"
                 >
                   {status === "sending" ? "Sending…" : "Subscribe"}
                 </button>
@@ -156,8 +156,8 @@ export function Footer() {
                 aria-live="polite"
                 className={`mt-2 min-h-[1.25rem] text-[13px] ${
                   status === "error"
-                    ? "font-semibold text-[#8a1f3d]"
-                    : "font-semibold text-[#6d2a43]"
+                    ? "font-semibold text-[#9e4a66]"
+                    : "font-semibold text-berry"
                 }`}
               >
                 {message}
@@ -188,7 +188,7 @@ export function Footer() {
                   <Mail className="mt-0.5 size-4 shrink-0 text-plum/70" />
                   <a
                     href={`mailto:${contact.email}`}
-                    className="break-all underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
+                    className="break-all underline-offset-4 transition hover:text-berry hover:underline"
                   >
                     {contact.email}
                   </a>
@@ -197,7 +197,7 @@ export function Footer() {
                   <Phone className="mt-0.5 size-4 shrink-0 text-plum/70" />
                   <a
                     href={`tel:${contact.phone.replace(/\s+/g, "")}`}
-                    className="underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
+                    className="underline-offset-4 transition hover:text-berry hover:underline"
                   >
                     {contact.phone}
                   </a>
@@ -213,21 +213,21 @@ export function Footer() {
       </div>
 
       {/* Legal + payment row */}
-      <div className="bg-baker-ink text-white/70">
+      <div className="bg-baker-ink text-cream/70">
         <div className="container-x flex flex-col items-center justify-between gap-3 py-5 text-xs sm:flex-row">
           <p>© {new Date().getFullYear()} Babycon. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <Link to="/contact" className="transition hover:text-white">
+            <Link to="/contact" className="transition hover:text-cream">
               Contact us
             </Link>
-            <Link to="/" className="transition hover:text-white">
+            <Link to="/" className="transition hover:text-cream">
               Shipping policy
             </Link>
-            <Link to="/" className="transition hover:text-white">
+            <Link to="/" className="transition hover:text-cream">
               Returns
             </Link>
           </div>
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-white/70">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-cream/70">
             <span>Visa</span>
             <span>Mastercard</span>
             <span>UPI</span>

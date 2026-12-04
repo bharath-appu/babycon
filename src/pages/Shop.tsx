@@ -76,7 +76,7 @@ export function Shop() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#fbe6ee,#ffffff)]">
+      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f8c8dc,#ffffff)]">
         <Doodle name="sparkle" className="doodle-float right-8 top-10 size-8 opacity-80 sm:right-20 sm:size-10" />
         <Doodle name="squiggle" className="bottom-8 right-28 hidden size-8 sm:block" />
         <div className="container-x py-10 sm:py-14">

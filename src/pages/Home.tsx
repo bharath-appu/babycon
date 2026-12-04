@@ -167,26 +167,28 @@ export function Home() {
       {ages.length > 0 ? (
         <section id="shop-by-age" className="container-x scroll-mt-28 pt-4">
           <div className="surface soft-panel overflow-hidden px-4 py-5 sm:px-7 sm:py-6">
-            <div className="relative mb-4 flex items-center justify-between gap-3">
-              <Doodle name="star" className="doodle-float -left-1 -top-3 size-6 sm:size-8" />
-              <Doodle name="cloud" className="left-[38%] top-0 hidden size-7 opacity-80 sm:inline-flex" />
+            <div className="relative mb-4 flex items-end justify-between gap-3">
+              <div aria-hidden className="pointer-events-none absolute inset-0 hidden sm:block">
+                <Doodle name="star" className="doodle-float -left-1 -top-3 size-6 sm:size-8" />
+                <Doodle name="cloud" className="left-[38%] top-0 size-7 opacity-80" />
+              </div>
               <div>
                 <span className="section-kicker">Find their fit</span>
                 <h2 className="mt-2 text-[22px] text-plum sm:text-[28px]">Shop by age</h2>
               </div>
-              <Link to="/shop" className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-plum hover:text-berry">
+              <Link to="/shop" className="flex items-center gap-1 pb-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-plum hover:text-berry">
                 All sizes <ArrowUpRight className="size-3.5" />
               </Link>
             </div>
-            <div className="no-scrollbar flex gap-3 overflow-x-auto sm:justify-between sm:gap-4 lg:justify-center lg:gap-6 xl:gap-8">
+            <div className="flex flex-wrap justify-center gap-x-3 gap-y-5 sm:flex-nowrap sm:justify-between sm:gap-4 lg:justify-center lg:gap-6 xl:gap-8">
               {ages.map((age) => (
                 <Link
                   key={age.id}
                   to={age.href}
-                  className="group flex w-[86px] shrink-0 flex-col items-center text-center sm:w-auto sm:flex-1 lg:w-[120px] lg:flex-none"
+                  className="group flex w-[calc(33.333%-0.5rem)] max-w-[112px] shrink-0 flex-col items-center text-center sm:w-auto sm:max-w-none sm:flex-1 lg:w-[120px] lg:flex-none"
                 >
-                  <span className="relative block size-[72px] rounded-full p-[3px] transition duration-500 group-hover:scale-105 sm:size-[88px] lg:size-[92px]">
-                    <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,#f4c3d4,#b0426a,#e2b877,#f4c3d4)] opacity-80 transition group-hover:opacity-100" />
+                  <span className="relative block size-[76px] rounded-full p-[3px] transition duration-500 group-hover:scale-105 min-[360px]:size-[84px] sm:size-[88px] lg:size-[92px]">
+                    <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,#f8c8dc,#efa3bd,#b85c7a,#f8c8dc)] opacity-80 transition group-hover:opacity-100" />
                     <img
                       src={assetUrl(age.image)}
                       alt={age.label}
@@ -194,8 +196,8 @@ export function Home() {
                       className="relative size-full rounded-full border-[3px] border-white object-cover shadow-sm"
                     />
                   </span>
-                  <span className="mt-2 text-[10px] font-bold uppercase tracking-[0.1em] text-plum sm:text-[11px]">{age.label}</span>
-                  {age.sub ? <span className="text-[9px] text-mauve sm:text-[10px]">{age.sub}</span> : null}
+                  <span className="mt-2.5 text-[12px] font-bold uppercase leading-tight tracking-[0.06em] text-plum sm:text-[13px]">{age.label}</span>
+                  {age.sub ? <span className="mt-0.5 text-[12px] leading-tight text-mauve sm:text-[12px] lg:text-[13px]">{age.sub}</span> : null}
                 </Link>
               ))}
             </div>
@@ -228,7 +230,7 @@ export function Home() {
                 </picture>
               </Link>
             ))}
-            <span className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(115deg,rgba(251,230,238,0.38),rgba(251,230,238,0.05)_48%,transparent_70%)]" />
+            <span className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(115deg,rgba(248,200,220,0.38),rgba(248,200,220,0.05)_48%,transparent_70%)]" />
           </div>
 
           {heroPromos.length > 1 && (
@@ -306,7 +308,7 @@ export function Home() {
         <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
           {exploreCategories.map((category) => (
             <Link key={category.name} to={category.href} className="group block">
-              <span className="relative block aspect-square overflow-hidden rounded-[28px] border border-line bg-blush shadow-[0_18px_40px_-32px_rgba(69,23,43,0.55)] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_-30px_rgba(69,23,43,0.45)]">
+              <span className="relative block aspect-square overflow-hidden rounded-[28px] border border-line bg-blush shadow-[0_18px_40px_-32px_rgba(81,64,71,0.45)] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_-30px_rgba(81,64,71,0.38)]">
                 <img
                   src={assetUrl(category.image)}
                   alt={category.name}
@@ -336,7 +338,7 @@ export function Home() {
               loading="lazy"
               className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
-            <span className="absolute inset-0 bg-[linear-gradient(95deg,rgba(69,23,43,0.82),rgba(69,23,43,0.28)_58%,transparent)]" />
+            <span className="absolute inset-0 bg-[linear-gradient(95deg,rgba(81,64,71,0.82),rgba(81,64,71,0.28)_58%,transparent)]" />
             <span className="absolute inset-0 flex flex-col justify-center p-6 sm:p-10">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose">
                 {heroBanner.eyebrow || "Newborn hospital kits"}
