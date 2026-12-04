@@ -518,7 +518,10 @@ export default {
       if (request.method === "PUT" || request.method === "POST") {
         return handleSaveCatalog(request, env);
       }
-      if (request.method === "GET") return handleGetCatalog(request, env, ctx);
+      if (request.method === "GET") {
+        if (!(await isAuthorized(request, env))) return json({ error: "Unauthorized" }, 401);
+        return handleGetCatalog(request, env, ctx);
+      }
       return json({ error: "Method not allowed" }, 405, { allow: "GET, PUT" });
     }
 
