@@ -294,7 +294,7 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
           <div className="relative overflow-hidden rounded-[28px] border border-line bg-white p-7 shadow-[0_40px_90px_-60px_rgba(46,24,34,0.55)] sm:p-9">
             <Doodle name="sparkle" className="right-4 top-4 size-6" />
             <Doodle name="cloud" className="doodle-float -right-2 top-10 size-10 opacity-60" />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#efe8ff,#ffe9f2)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-berry">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#fbe6ee,#f8dde7)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-berry">
               <LockKeyhole className="size-3" /> Studio access
             </span>
             <h2 className="mt-4 font-display text-[30px] leading-tight text-plum">Admin login</h2>
@@ -304,7 +304,7 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
               <label className="block text-xs font-semibold text-navy/70">
                 Email address
                 <div className="relative mt-1.5">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6449a4]" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#b0426a]" />
                   <input
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}

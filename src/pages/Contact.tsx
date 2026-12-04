@@ -54,7 +54,7 @@ export function Contact() {
       href: `tel:${contact.phone.replace(/\s+/g, "")}`,
       icon: Phone,
       external: false,
-      tone: "bg-[#e3f0ff] text-[#1c6fd1]",
+      tone: "bg-[#fbe6ee] text-[#b0426a]",
     },
     {
       label: "Email",
@@ -63,7 +63,7 @@ export function Contact() {
       href: `mailto:${contact.email}`,
       icon: Mail,
       external: false,
-      tone: "bg-[#fff3da] text-[#a86b00]",
+      tone: "bg-[#fdf1e3] text-[#a97a3c]",
     },
     {
       label: "Visit",
@@ -72,7 +72,7 @@ export function Contact() {
       href: `https://maps.google.com/?q=${encodeURIComponent(contact.address)}`,
       icon: MapPin,
       external: true,
-      tone: "bg-[#efe8ff] text-[#6449a4]",
+      tone: "bg-[#f8dde7] text-[#8a3656]",
     },
   ];
 
@@ -109,7 +109,7 @@ export function Contact() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#fbe6ee,#ffffff)]">
         <Doodle name="heart" className="doodle-float right-6 top-8 size-8 opacity-80 sm:right-16 sm:size-12" />
         <Doodle name="star" className="right-24 top-24 hidden size-6 sm:block" />
         <div className="container-x py-10 sm:py-14">

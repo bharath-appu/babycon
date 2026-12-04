@@ -40,7 +40,9 @@ export function Shop() {
 
   useEffect(() => {
     api<Category[]>("/api/categories").then(setCategories).catch(() => undefined);
-    api<Collection[]>("/api/collections").then(setCollections).catch(() => undefined);
+    api<Collection[]>("/api/collections")
+      .then((items) => setCollections(items.filter((item) => item.slug !== "special-offers")))
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export function Shop() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#fbe6ee,#ffffff)]">
         <Doodle name="sparkle" className="doodle-float right-8 top-10 size-8 opacity-80 sm:right-20 sm:size-10" />
         <Doodle name="squiggle" className="bottom-8 right-28 hidden size-8 sm:block" />
         <div className="container-x py-10 sm:py-14">

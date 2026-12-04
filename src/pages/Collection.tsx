@@ -27,7 +27,7 @@ export function Collection() {
       .catch(() => undefined);
   }, [slug, catalogVersion]);
 
-  if (missing) {
+  if (missing || slug === "special-offers") {
     return (
       <div className="container-x py-20 text-center">
         <p className="font-display text-3xl text-navy">This collection has moved</p>
@@ -40,7 +40,7 @@ export function Collection() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#fbe6ee,#ffffff)]">
         <Doodle name="cloud" className="doodle-float right-8 top-8 size-9 opacity-70 sm:right-24 sm:size-12" />
         <Doodle name="heart" className="right-28 top-28 hidden size-6 sm:block" />
         <div className="container-x grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-[1.1fr_0.9fr]">

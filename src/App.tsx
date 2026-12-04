@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ShopProvider } from "./store/shop";
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
@@ -51,6 +51,7 @@ export function App() {
               <Route index element={<Home />} />
               <Route path="shop" element={<Shop />} />
               <Route path="product/:slug" element={<Product />} />
+              <Route path="collections/special-offers" element={<Navigate to="/shop" replace />} />
               <Route path="collections/:slug" element={<Collection />} />
               <Route path="contact" element={<Contact />} />
               <Route path="cart" element={<Cart />} />

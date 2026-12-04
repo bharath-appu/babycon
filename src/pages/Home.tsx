@@ -186,7 +186,7 @@ export function Home() {
                   className="group flex w-[86px] shrink-0 flex-col items-center text-center sm:w-auto sm:flex-1 lg:w-[120px] lg:flex-none"
                 >
                   <span className="relative block size-[72px] rounded-full p-[3px] transition duration-500 group-hover:scale-105 sm:size-[88px] lg:size-[92px]">
-                    <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,#f2d9e3,#0677a1,#78244c,#f2d9e3)] opacity-80 transition group-hover:opacity-100" />
+                    <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,#f4c3d4,#b0426a,#e2b877,#f4c3d4)] opacity-80 transition group-hover:opacity-100" />
                     <img
                       src={assetUrl(age.image)}
                       alt={age.label}
@@ -228,6 +228,7 @@ export function Home() {
                 </picture>
               </Link>
             ))}
+            <span className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(115deg,rgba(251,230,238,0.38),rgba(251,230,238,0.05)_48%,transparent_70%)]" />
           </div>
 
           {heroPromos.length > 1 && (
@@ -305,7 +306,7 @@ export function Home() {
         <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
           {exploreCategories.map((category) => (
             <Link key={category.name} to={category.href} className="group block">
-              <span className="relative block aspect-square overflow-hidden rounded-[28px] border border-line bg-blush shadow-[0_18px_40px_-32px_rgba(23,30,69,0.55)] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_-30px_rgba(23,30,69,0.45)]">
+              <span className="relative block aspect-square overflow-hidden rounded-[28px] border border-line bg-blush shadow-[0_18px_40px_-32px_rgba(69,23,43,0.55)] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_-30px_rgba(69,23,43,0.45)]">
                 <img
                   src={assetUrl(category.image)}
                   alt={category.name}
@@ -325,7 +326,7 @@ export function Home() {
       {/* Clickable promo banner */}
       <section className="container-x pb-12">
         <Link
-          to={heroBanner.ctaHref || "/collections/new-born-essentials"}
+          to={heroBanner.ctaHref?.includes("special-offers") ? "/shop" : heroBanner.ctaHref || "/collections/new-born-essentials"}
           className="group relative block overflow-hidden rounded-[20px] bg-plum"
         >
           <span className="relative block aspect-[16/10] sm:aspect-[16/7]">
@@ -335,7 +336,7 @@ export function Home() {
               loading="lazy"
               className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
-            <span className="absolute inset-0 bg-[linear-gradient(95deg,rgba(23,30,69,0.82),rgba(23,30,69,0.28)_58%,transparent)]" />
+            <span className="absolute inset-0 bg-[linear-gradient(95deg,rgba(69,23,43,0.82),rgba(69,23,43,0.28)_58%,transparent)]" />
             <span className="absolute inset-0 flex flex-col justify-center p-6 sm:p-10">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose">
                 {heroBanner.eyebrow || "Newborn hospital kits"}

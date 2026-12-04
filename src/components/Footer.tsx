@@ -29,14 +29,14 @@ function LinkList({ links }: { links: FooterLink[] }) {
               href={link.href}
               target="_blank"
               rel="noreferrer"
-              className="inline-block leading-snug text-black underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
+              className="inline-block leading-snug text-plum underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
             >
               {link.label}
             </a>
           ) : (
             <Link
               to={link.href}
-              className="inline-block leading-snug text-black underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
+              className="inline-block leading-snug text-plum underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
             >
               {link.label}
             </Link>
@@ -98,7 +98,7 @@ export function Footer() {
   return (
     <footer className="mt-16">
       {/* Brand promise band */}
-      <div className="bg-cerulean text-white">
+      <div className="bg-plum text-white">
         <div className="container-x flex flex-col items-center gap-1.5 py-9 text-center">
           <p className="font-display text-[clamp(22px,3.4vw,34px)] font-semibold leading-tight tracking-tight">
             Babycon Promise
@@ -110,17 +110,17 @@ export function Footer() {
       </div>
 
       {/* Baker Miller pink body */}
-      <div className="bg-baker text-black">
+      <div className="bg-baker text-plum">
         <div className="container-x grid gap-10 py-12 lg:grid-cols-[1.05fr_1.65fr] lg:gap-16 lg:py-14">
           <div>
             <Link to="/" className="inline-flex" aria-label="Babycon home">
               <Logo plaque className="h-8" />
             </Link>
 
-            <p className="mt-7 text-xs font-bold uppercase tracking-[0.2em] text-black">
+            <p className="mt-7 text-xs font-bold uppercase tracking-[0.2em] text-plum">
               Join our mailing list
             </p>
-            <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-black">
+            <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-plum">
               New arrivals, restocks and gentle offers — no noise.
             </p>
 
@@ -142,12 +142,12 @@ export function Footer() {
                     }
                   }}
                   placeholder="Enter your email"
-                  className="h-[52px] w-full min-w-0 rounded-full border border-[#d95f86]/35 bg-[#ffe3ec] px-6 text-[15px] text-black outline-none placeholder:text-black/60 focus:border-black focus:bg-[#fff7fa] focus:ring-2 focus:ring-black/20 md:h-12 md:flex-1"
+                  className="h-[52px] w-full min-w-0 rounded-full border border-[#b0426a]/30 bg-[#fff5f8] px-6 text-[15px] text-plum outline-none placeholder:text-plum/55 focus:border-plum focus:bg-white focus:ring-2 focus:ring-plum/15 md:h-12 md:flex-1"
                 />
                 <button
                   type="submit"
                   disabled={status === "sending"}
-                  className="inline-flex h-[52px] items-center justify-center rounded-full bg-cerulean px-7 text-xs font-bold uppercase tracking-[0.18em] text-white transition hover:bg-[#095a4a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baker-ink/40 disabled:cursor-not-allowed disabled:opacity-60 md:h-12"
+                  className="inline-flex h-[52px] items-center justify-center rounded-full bg-plum px-7 text-xs font-bold uppercase tracking-[0.18em] text-white transition hover:bg-[#6a2740] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baker-ink/40 disabled:cursor-not-allowed disabled:opacity-60 md:h-12"
                 >
                   {status === "sending" ? "Sending…" : "Subscribe"}
                 </button>
@@ -156,15 +156,15 @@ export function Footer() {
                 aria-live="polite"
                 className={`mt-2 min-h-[1.25rem] text-[13px] ${
                   status === "error"
-                    ? "font-semibold text-[#7a233f]"
-                    : "font-semibold text-[#054d3e]"
+                    ? "font-semibold text-[#8a1f3d]"
+                    : "font-semibold text-[#6d2a43]"
                 }`}
               >
                 {message}
               </p>
             </form>
 
-            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-black">
+            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-plum">
               Soft muslin, gentle cotton and hospital-ready newborn essentials, made in small
               batches for every little first.
             </p>
@@ -183,9 +183,9 @@ export function Footer() {
 
             <div>
               <p className="font-display text-lg font-semibold tracking-tight">Contact</p>
-              <ul className="mt-4 space-y-3 text-base text-black">
+              <ul className="mt-4 space-y-3 text-base text-plum">
                 <li className="flex items-start gap-2">
-                  <Mail className="mt-0.5 size-4 shrink-0 text-black/70" />
+                  <Mail className="mt-0.5 size-4 shrink-0 text-plum/70" />
                   <a
                     href={`mailto:${contact.email}`}
                     className="break-all underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
@@ -194,7 +194,7 @@ export function Footer() {
                   </a>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Phone className="mt-0.5 size-4 shrink-0 text-black/70" />
+                  <Phone className="mt-0.5 size-4 shrink-0 text-plum/70" />
                   <a
                     href={`tel:${contact.phone.replace(/\s+/g, "")}`}
                     className="underline-offset-4 transition hover:text-[#5c0f27] hover:underline"
@@ -203,7 +203,7 @@ export function Footer() {
                   </a>
                 </li>
                 <li className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-black/70" />
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-plum/70" />
                   <span className="leading-snug">{contact.address}</span>
                 </li>
               </ul>
