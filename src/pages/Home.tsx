@@ -14,7 +14,7 @@ import {
   Truck,
 } from "lucide-react";
 import { api, money } from "../lib/api";
-import type { Banner, ContactInfo, HomeData } from "../types";
+import type { Banner, ContactInfo, HomeData, InstagramFeedItem } from "../types";
 import { ProductCard } from "../components/ProductCard";
 import { Doodle } from "../components/Doodles";
 import { assetUrl } from "../lib/assets";
@@ -106,6 +106,69 @@ function Stars({ rating = 5, className = "" }: { rating?: number; className?: st
   );
 }
 
+function embedUrl(rawUrl: string): string | null {
+  const url = rawUrl.trim();
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "");
+    if (host === "youtube.com" || host === "m.youtube.com") {
+      if (parsed.pathname.startsWith("/embed/")) return url;
+      const id = parsed.searchParams.get("v");
+      if (id) return `https://www.youtube.com/embed/${id}`;
+      const shorts = parsed.pathname.match(/^\/shorts\/([^/?]+)/);
+      if (shorts) return `https://www.youtube.com/embed/${shorts[1]}`;
+    }
+    if (host === "youtu.be") {
+      const id = parsed.pathname.replace(/^\//, "");
+      if (id) return `https://www.youtube.com/embed/${id}`;
+    }
+    if (host === "vimeo.com") {
+      const id = parsed.pathname.replace(/^\//, "");
+      if (id) return `https://player.vimeo.com/video/${id}`;
+    }
+    if (host === "instagram.com") {
+      if (parsed.pathname.includes("/embed")) return url;
+      const match = parsed.pathname.match(/\/(reel|p|tv)\/([^/?]+)/);
+      if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed`;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function InstagramEmbed({ item }: { item: InstagramFeedItem }) {
+  const src = embedUrl(item.url);
+  return (
+    <figure className="overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="aspect-video w-full bg-blush">
+        {src ? (
+          <iframe
+            src={src}
+            title={item.caption || "Babycon Instagram video"}
+            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            className="size-full"
+          />
+        ) : (
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            className="flex size-full flex-col items-center justify-center gap-1 text-xs font-semibold text-berry"
+          >
+            <AtSign className="size-6" />
+            Open on Instagram
+          </a>
+        )}
+      </div>
+      {item.caption ? <figcaption className="p-3 text-[12px] text-mauve">{item.caption}</figcaption> : null}
+    </figure>
+  );
+}
+
 export function Home() {
   const [data, setData] = useState<HomeData | null>(null);
   const [ageGroups, setAgeGroups] = useState(defaultAgeGroups);
@@ -133,16 +196,37 @@ export function Home() {
     image: age.image || defaultAgeGroups[index]?.image || defaultAgeGroups[0].image,
   }));
 
-  const activeSlide = Math.min(slide, heroPromos.length - 1);
+  const liveBanners = banners.filter((banner) => banner.image);
+  const slides = liveBanners.length
+    ? liveBanners.map((banner) => ({
+        key: banner.key,
+        href: banner.ctaHref || "/shop",
+        desktop: banner.image as string,
+        mobile: banner.mobileImage || (banner.image as string),
+        alt: banner.headline || banner.eyebrow || "Babycon banner",
+      }))
+    : heroPromos;
+
+  const activeSlide = Math.min(slide, slides.length - 1);
   const heroBanner = banners.find((banner) => banner.image) ?? fallbackSlides[1];
 
+  const categoryTiles = data?.categories?.length
+    ? data.categories.slice(0, 8).map((category) => ({
+        name: category.name,
+        href: `/shop?category=${category.slug}`,
+        image: category.image || "/images/reference/cat-baby-clothing.jpg",
+      }))
+    : exploreCategories;
+
+  const instagramFeed = data?.instagramFeed ?? [];
+
   useEffect(() => {
-    if (heroPromos.length < 2) return;
+    if (slides.length < 2) return;
     const timer = window.setTimeout(() => {
-      setSlide((current) => (current + 1) % heroPromos.length);
+      setSlide((current) => (current + 1) % slides.length);
     }, 5500);
     return () => window.clearTimeout(timer);
-  }, [slide]);
+  }, [slide, slides.length]);
 
   const promoProducts = (featured.length ? featured : top).slice(0, 6);
 
@@ -207,7 +291,7 @@ export function Home() {
       <section className="container-x pt-5">
         <div className="relative isolate overflow-hidden rounded-[20px] bg-plum">
           <div className="relative aspect-[4/5] sm:aspect-[2048/682]">
-            {heroPromos.map((promo, index) => (
+            {slides.map((promo, index) => (
               <Link
                 key={promo.key}
                 to={promo.href}
@@ -230,11 +314,11 @@ export function Home() {
             ))}
           </div>
 
-          {heroPromos.length > 1 && (
+          {slides.length > 1 && (
             <>
               <button
                 type="button"
-                onClick={() => setSlide((activeSlide - 1 + heroPromos.length) % heroPromos.length)}
+                onClick={() => setSlide((activeSlide - 1 + slides.length) % slides.length)}
                 aria-label="Previous slide"
                 className="absolute left-3 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-plum shadow-md backdrop-blur transition hover:bg-white"
               >
@@ -242,14 +326,14 @@ export function Home() {
               </button>
               <button
                 type="button"
-                onClick={() => setSlide((activeSlide + 1) % heroPromos.length)}
+                onClick={() => setSlide((activeSlide + 1) % slides.length)}
                 aria-label="Next slide"
                 className="absolute right-3 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-plum shadow-md backdrop-blur transition hover:bg-white"
               >
                 <ChevronRight className="size-5" />
               </button>
               <div className="absolute inset-x-0 bottom-3 z-10 flex items-center justify-center">
-                {heroPromos.map((promo, index) => (
+                {slides.map((promo, index) => (
                   <button
                     key={promo.key}
                     type="button"
@@ -303,7 +387,7 @@ export function Home() {
           <h2 className="mt-3 text-[26px] text-plum sm:text-[32px]">Every little thing, sorted</h2>
         </div>
         <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
-          {exploreCategories.map((category) => (
+          {categoryTiles.map((category) => (
             <Link key={category.name} to={category.href} className="group block">
               <span className="relative block aspect-square overflow-hidden rounded-[28px] border border-line bg-blush shadow-[0_18px_40px_-32px_rgba(23,30,69,0.55)] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_-30px_rgba(23,30,69,0.45)]">
                 <img
@@ -355,35 +439,37 @@ export function Home() {
       </section>
 
       {/* Store highlights */}
-      <section className="container-x pb-12">
-        <div className="text-center">
-          <span className="section-kicker">Store highlights</span>
-          <h2 className="mt-3 text-[26px] text-plum sm:text-[32px]">Top selling newborn kits</h2>
-        </div>
-        <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
-          {top.slice(0, 6).map((product, index) => (
-            <Link key={product.id} to={`/product/${product.slug}`} className="group block">
-              <span className="relative block aspect-square overflow-hidden rounded-2xl bg-sand">
-                {product.images[0] ? (
-                  <img
-                    src={assetUrl(product.images[0].url)}
-                    alt={product.images[0].altText || product.name}
-                    loading="lazy"
-                    className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                ) : null}
-                <span className="absolute left-2 top-2 flex size-7 items-center justify-center rounded-full bg-berry text-[11px] font-bold text-white shadow-sm">
-                  #{index + 1}
+      {top.length ? (
+        <section className="container-x pb-12">
+          <div className="text-center">
+            <span className="section-kicker">Store highlights</span>
+            <h2 className="mt-3 text-[26px] text-plum sm:text-[32px]">Top selling newborn kits</h2>
+          </div>
+          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
+            {top.slice(0, 6).map((product, index) => (
+              <Link key={product.id} to={`/product/${product.slug}`} className="group block">
+                <span className="relative block aspect-square overflow-hidden rounded-2xl bg-sand">
+                  {product.images[0] ? (
+                    <img
+                      src={assetUrl(product.images[0].url)}
+                      alt={product.images[0].altText || product.name}
+                      loading="lazy"
+                      className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  ) : null}
+                  <span className="absolute left-2 top-2 flex size-7 items-center justify-center rounded-full bg-berry text-[11px] font-bold text-white shadow-sm">
+                    #{index + 1}
+                  </span>
                 </span>
-              </span>
-              <span className="mt-2.5 line-clamp-2 block font-display text-[12px] font-semibold leading-snug text-navy transition group-hover:text-berry">
-                {product.name}
-              </span>
-              <span className="mt-1 block text-[13px] font-semibold text-navy">{money.format(product.price)}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+                <span className="mt-2.5 line-clamp-2 block font-display text-[12px] font-semibold leading-snug text-navy transition group-hover:text-berry">
+                  {product.name}
+                </span>
+                <span className="mt-1 block text-[13px] font-semibold text-navy">{money.format(product.price)}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* New in / featured products */}
       {promoProducts.length ? (
@@ -442,28 +528,36 @@ export function Home() {
           <span className="section-kicker">Instagram</span>
           <h2 className="mt-3 text-[26px] text-plum sm:text-[34px]">Insta @babycon</h2>
           <p className="mt-1 text-sm text-mauve">Follow our little world of soft things</p>
-          <div className="mt-6 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-            {instagramImages.map((image, index) => (
-              <a
-                key={`${image}-${index}`}
-                href={contact.instagram}
-                target="_blank"
-                rel="noreferrer"
-                className="group relative block aspect-square overflow-hidden rounded-xl bg-blush"
-                aria-label="Open Babycon on Instagram"
-              >
-                <img
-                  src={assetUrl(image)}
-                  alt=""
-                  loading="lazy"
-                  className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <span className="absolute inset-0 flex items-center justify-center bg-plum/0 text-white opacity-0 transition group-hover:bg-plum/40 group-hover:opacity-100">
-                  <AtSign className="size-6" />
-                </span>
-              </a>
-            ))}
-          </div>
+          {instagramFeed.length ? (
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {instagramFeed.map((item) => (
+                <InstagramEmbed key={item.id} item={item} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+              {instagramImages.map((image, index) => (
+                <a
+                  key={`${image}-${index}`}
+                  href={contact.instagram}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group relative block aspect-square overflow-hidden rounded-xl bg-blush"
+                  aria-label="Open Babycon on Instagram"
+                >
+                  <img
+                    src={assetUrl(image)}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center bg-plum/0 text-white opacity-0 transition group-hover:bg-plum/40 group-hover:opacity-100">
+                    <AtSign className="size-6" />
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="mt-12 rounded-[2rem] border border-line bg-white px-6 py-9 text-center sm:px-10">

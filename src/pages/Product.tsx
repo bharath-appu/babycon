@@ -281,8 +281,8 @@ export function Product() {
                 <ChevronDown className="size-4 transition group-open:rotate-180" />
               </summary>
               <p className="mt-2 text-[13px] leading-relaxed text-mauve">
-                Free shipping on orders above ₹1999. Orders are dispatched in 24–48 hours and usually
-                arrive in 3–6 working days. Unused pieces with tags can be exchanged within 7 days.
+                {product.returnsPolicy ||
+                  "Free shipping on orders above ₹1999. Orders are dispatched in 24–48 hours and usually arrive in 3–6 working days. Unused pieces with tags can be exchanged within 7 days."}
               </p>
             </details>
           </div>

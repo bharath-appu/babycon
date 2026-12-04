@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from "react";
 import rawCatalog from "../../data/catalog.json";
-import type { Banner, Category, Collection, ContactInfo, Faq, Testimonial } from "../types";
+import type {
+  Banner,
+  Category,
+  Collection,
+  ContactInfo,
+  Faq,
+  InstagramFeedItem,
+  Testimonial,
+} from "../types";
 import { ADMIN_CREDENTIALS } from "./auth-client";
 
 export type CatalogProduct = {
@@ -24,6 +32,8 @@ export type CatalogProduct = {
   tags: string[];
   relatedSlugs?: string[];
   isFeatured: boolean;
+  isTopSelling?: boolean;
+  returnsPolicy?: string | null;
   rating: number;
   reviewCount: number;
   soldCount: number;
@@ -53,7 +63,13 @@ export type TrashKind =
   | "banner"
   | "testimonial"
   | "faq"
-  | "media";
+  | "media"
+  | "sentence"
+  | "instagram"
+  | "age"
+  | "order";
+
+export const TRASH_TTL_MS = 48 * 60 * 60 * 1000;
 
 export type TrashItem = {
   id: string;
@@ -74,6 +90,8 @@ export type CatalogData = {
   heroPoster: string;
   ageGroups: AgeGroup[];
   ageImages: string[];
+  movingSentences: string[];
+  instagramFeed: InstagramFeedItem[];
   contact: ContactInfo;
   trash: TrashItem[];
 };
@@ -102,7 +120,25 @@ const VERSION_KEY = "babycon.catalog.version";
 const DB_NAME = "babycon-media";
 const STORE_NAME = "files";
 
-const baseCatalog = rawCatalog as unknown as Omit<CatalogData, "heroVideo" | "heroPoster" | "ageGroups" | "ageImages">;
+type BaseCatalog = {
+  products: CatalogProduct[];
+  categories: Category[];
+  collections: Collection[];
+  banners: Banner[];
+  testimonials: Testimonial[];
+  faqs: Faq[];
+};
+
+const baseCatalog = rawCatalog as unknown as BaseCatalog;
+
+export const defaultMovingSentences = [
+  "FREE SHIPPING on all orders above ₹1999",
+  "Welcome to the Babycon store",
+  "Gentle muslin · made in small batches",
+  "Loved by 20,000+ parents",
+];
+
+export const defaultInstagramFeed: InstagramFeedItem[] = [];
 
 export const defaultAgeGroups: AgeGroup[] = [
   {
@@ -155,9 +191,48 @@ export const defaultContact: ContactInfo = {
   youtube: "https://youtube.com",
 };
 
+function normalizeProduct(product: CatalogProduct): CatalogProduct {
+  return {
+    ...product,
+    shortDescription: product.shortDescription ?? null,
+    compareAtPrice: product.compareAtPrice ?? null,
+    sizes: Array.isArray(product.sizes) ? product.sizes : [],
+    colors: Array.isArray(product.colors) ? product.colors : [],
+    badges: Array.isArray(product.badges) ? product.badges : [],
+    tags: Array.isArray(product.tags) ? product.tags : [],
+    images: Array.isArray(product.images) ? product.images : [],
+    collections: Array.isArray(product.collections) ? product.collections : [],
+    fabric: product.fabric ?? null,
+    care: product.care ?? null,
+    returnsPolicy: product.returnsPolicy ?? null,
+    isFeatured: Boolean(product.isFeatured),
+    isTopSelling: Boolean(product.isTopSelling),
+    rating: Number(product.rating) || 0,
+    reviewCount: Number(product.reviewCount) || 0,
+    soldCount: Number(product.soldCount) || 0,
+    reviews: Array.isArray(product.reviews) ? product.reviews : [],
+  };
+}
+
+function normalizeInstagram(value: unknown): InstagramFeedItem[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    .map((item, index) => {
+      const kind: InstagramFeedItem["kind"] = item.kind === "post" ? "post" : "video";
+      return {
+        id: typeof item.id === "string" && item.id ? item.id : `ig_${index + 1}`,
+        kind,
+        url: typeof item.url === "string" ? item.url : "",
+        caption: typeof item.caption === "string" && item.caption.trim() ? item.caption : null,
+      };
+    })
+    .filter((item) => item.url.trim().length > 0);
+}
+
 function baseData(): CatalogData {
   return {
-    products: baseCatalog.products,
+    products: baseCatalog.products.map(normalizeProduct),
     categories: baseCatalog.categories.map((item) => ({
       ...item,
       description: item.description ?? null,
@@ -180,6 +255,8 @@ function baseData(): CatalogData {
     heroPoster: "/images/banners/hero-1.jpg",
     ageGroups: defaultAgeGroups.map((group) => ({ ...group })),
     ageImages: [...defaultAgeImages],
+    movingSentences: [...defaultMovingSentences],
+    instagramFeed: [],
     contact: { ...defaultContact },
     trash: [],
   };
@@ -228,13 +305,22 @@ function normalizeCatalog(parsed: Partial<CatalogData>): CatalogData {
   const defaults = baseData();
   const legacy = parsed as Partial<CatalogData> & { ageImages?: unknown };
   const ageGroups = normalizeAgeGroups(parsed.ageGroups, legacy.ageImages);
+  const products = Array.isArray(parsed.products)
+    ? parsed.products.map(normalizeProduct)
+    : defaults.products;
   return {
     ...defaults,
     ...parsed,
+    products,
     heroVideo: parsed.heroVideo ?? defaults.heroVideo,
     heroPoster: parsed.heroPoster ?? defaults.heroPoster,
     ageGroups,
     ageImages: ageGroups.map((group) => group.image),
+    movingSentences:
+      Array.isArray(parsed.movingSentences) && parsed.movingSentences.length
+        ? parsed.movingSentences.filter((item): item is string => typeof item === "string")
+        : defaults.movingSentences,
+    instagramFeed: normalizeInstagram(parsed.instagramFeed),
     contact: { ...defaults.contact, ...(parsed.contact ?? {}) },
     trash: Array.isArray(parsed.trash) ? parsed.trash : [],
   };

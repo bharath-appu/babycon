@@ -28,6 +28,13 @@ const iconClass =
 const navClass =
   "rounded-full px-3.5 py-2 text-[12.5px] font-semibold text-navy/80 transition hover:bg-blush hover:text-berry";
 
+const fallbackSentences = [
+  "FREE SHIPPING on all orders above ₹1999",
+  "Welcome to the Babycon store",
+  "Gentle muslin · made in small batches",
+  "Loved by 20,000+ parents",
+];
+
 const mobileLinks = [
   { label: "Home", to: "/", icon: Home, hint: "Back to the beginning", tone: "bg-[#efe8ff] text-[#6449a4]" },
   { label: "Shop by Age", to: "/#shop-by-age", icon: Sparkles, hint: "Find their perfect fit", tone: "bg-[#ffe9f2] text-[#d6336c]" },
@@ -52,6 +59,7 @@ export function Header() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [ageGroups, setAgeGroups] = useState(defaultAgeGroups);
+  const [sentences, setSentences] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [mega, setMega] = useState(false);
   const [query, setQuery] = useState("");
@@ -62,7 +70,12 @@ export function Header() {
     api<Category[]>("/api/categories").then(setCategories).catch(() => undefined);
     api<Collection[]>("/api/collections").then(setCollections).catch(() => undefined);
     loadCatalog()
-      .then((catalog) => setAgeGroups(catalog.ageGroups ?? defaultAgeGroups))
+      .then((catalog) => {
+        setAgeGroups(catalog.ageGroups ?? defaultAgeGroups);
+        setSentences(
+          (catalog.movingSentences ?? []).filter((item) => item.trim().length > 0),
+        );
+      })
       .catch(() => setAgeGroups(defaultAgeGroups));
   }, [catalogVersion]);
 
@@ -93,10 +106,11 @@ export function Header() {
         <div className="flex w-max marquee">
           {[0, 1].map((copy) => (
             <div key={copy} className="flex shrink-0 items-center gap-10 py-2.5 pr-10 text-[11px] font-semibold tracking-[0.06em]">
-              <span className="text-berry">🎁 FREE SHIPPING on all orders above ₹1999</span>
-              <span className="text-navy/75">✦ Welcome to the Babycon store</span>
-              <span className="text-navy/75">✦ Gentle muslin · made in small batches</span>
-              <span className="text-navy/75">✦ Loved by 20,000+ parents</span>
+              {(sentences.length ? sentences : fallbackSentences).map((sentence, index) => (
+                <span key={`${copy}-${index}-${sentence}`} className={index === 0 ? "text-berry" : "text-navy/75"}>
+                  {index === 0 ? "🎁" : "✦"} {sentence}
+                </span>
+              ))}
             </div>
           ))}
         </div>

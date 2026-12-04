@@ -3,6 +3,8 @@ import type {
   Category,
   Collection,
   HomeData,
+  Order,
+  OrderItem,
   ProductCard,
   ProductDetail,
   ProductList,
@@ -14,18 +16,7 @@ import type {
 import { loadCatalog, type CatalogData, type CatalogProduct } from "./catalog-store";
 import { currentUser } from "./auth-client";
 
-type LocalOrder = {
-  id: string;
-  number: string;
-  userId: string | null;
-  email: string;
-  subtotal: number;
-  shipping: number;
-  total: number;
-  status: string;
-  paymentMethod: string;
-  createdAt: string;
-};
+type LocalOrder = Order;
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -77,8 +68,10 @@ function toCard(product: CatalogProduct): ProductCard {
     rating: product.rating,
     reviewCount: product.reviewCount,
     isFeatured: product.isFeatured,
+    isTopSelling: Boolean(product.isTopSelling),
     soldCount: product.soldCount,
     createdAt: product.createdAt,
+    returnsPolicy: product.returnsPolicy ?? null,
     category: { name: product.category.name, slug: product.category.slug },
     images: product.images ?? [],
   };
@@ -154,15 +147,26 @@ function productDetail(catalog: CatalogData, slug: string): ProductDetail {
   };
 }
 
+function isNewIn(product: CatalogProduct) {
+  return (product.badges ?? []).some((badge) => badge.trim().toLowerCase() === "new in");
+}
+
 function homeData(catalog: CatalogData): HomeData {
+  const newIn = catalog.products.filter((item) => isNewIn(item) || item.isFeatured).sort(byNewest);
+  const pickedTop = catalog.products
+    .filter((item) => item.isTopSelling)
+    .sort(bySold);
+  const topSelling = (pickedTop.length ? pickedTop : [...catalog.products].sort(bySold)).slice(0, 6);
   return {
     categories: catalog.categories as Category[],
     collections: catalog.collections as Collection[],
-    featured: catalog.products.filter((item) => item.isFeatured).sort(bySold).slice(0, 8).map(toCard),
-    topSelling: [...catalog.products].sort(bySold).slice(0, 6).map(toCard),
+    featured: newIn.slice(0, 8).map(toCard),
+    topSelling: topSelling.map(toCard),
     banners: catalog.banners as Banner[],
     testimonials: catalog.testimonials as Testimonial[],
     faqs: catalog.faqs as Faq[],
+    movingSentences: catalog.movingSentences ?? [],
+    instagramFeed: catalog.instagramFeed ?? [],
   };
 }
 
@@ -224,30 +228,65 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     }
     if (pathname === "/api/orders") {
       const catalog = await loadCatalog();
+      type CheckoutItem = {
+        productId: string;
+        quantity: number;
+        size?: string;
+        color?: string;
+      };
+      type CheckoutCustomer = {
+        name?: string;
+        email?: string;
+        phone?: string;
+        address1?: string;
+        address2?: string;
+        city?: string;
+        state?: string;
+        pincode?: string;
+      };
       const payload = await bodyOf<{
-        customer: { email: string };
-        items: { productId: string; quantity: number }[];
+        customer: CheckoutCustomer;
+        items: CheckoutItem[];
         paymentMethod?: string;
       }>(init);
       const lines = (payload.items ?? [])
         .map((item) => ({ item, product: catalog.products.find((product) => product.id === item.productId) }))
-        .filter((line): line is { item: { productId: string; quantity: number }; product: CatalogProduct } =>
+        .filter((line): line is { item: CheckoutItem; product: CatalogProduct } =>
           Boolean(line.product),
         );
       if (lines.length === 0) fail("No valid products");
       const subtotal = lines.reduce((sum, line) => sum + line.product.price * line.item.quantity, 0);
       const shipping = subtotal >= 999 ? 0 : 79;
       const paymentMethod = payload.paymentMethod ?? "COD";
+      const items: OrderItem[] = lines.map(({ item, product }) => ({
+        productId: product.id,
+        name: product.name,
+        slug: product.slug,
+        price: product.price,
+        quantity: Math.max(1, Number(item.quantity) || 1),
+        size: item.size,
+        color: item.color,
+        image: product.images[0]?.url ?? null,
+      }));
+      const customer = payload.customer ?? {};
       const order: LocalOrder = {
         id: uid("ord"),
         number: `BC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
         userId: currentUser()?.id ?? null,
-        email: payload.customer?.email ?? "",
+        email: customer.email ?? "",
+        customerName: customer.name,
+        phone: customer.phone,
+        address: [customer.address1, customer.address2, customer.city, customer.state, customer.pincode]
+          .filter(Boolean)
+          .join(", "),
         subtotal,
         shipping,
         total: subtotal + shipping,
         status: paymentMethod === "COD" ? "CONFIRMED" : "PENDING",
         paymentMethod,
+        paymentStatus: paymentMethod === "COD" ? "PENDING" : "PAID",
+        receiptNumber: `RCPT-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`,
+        items,
         createdAt: new Date().toISOString(),
       };
       writeStorage("babycon.orders", [order, ...orders()]);

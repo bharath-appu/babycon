@@ -14,8 +14,10 @@ export type ProductCard = {
   rating: number;
   reviewCount: number;
   isFeatured: boolean;
+  isTopSelling?: boolean;
   soldCount: number;
   createdAt: string;
+  returnsPolicy?: string | null;
   category: { name: string; slug: string };
   images: ProductImage[];
 };
@@ -66,8 +68,46 @@ export type Banner = {
   headline: string | null;
   body: string | null;
   image: string | null;
+  mobileImage?: string | null;
   ctaLabel: string | null;
   ctaHref: string | null;
+};
+
+export type InstagramFeedItem = {
+  id: string;
+  kind: "video" | "post";
+  url: string;
+  caption: string | null;
+};
+
+export type OrderItem = {
+  productId: string;
+  name: string;
+  slug: string;
+  price: number;
+  quantity: number;
+  size?: string;
+  color?: string;
+  image?: string | null;
+};
+
+export type Order = {
+  id: string;
+  number: string;
+  userId: string | null;
+  email: string;
+  customerName?: string;
+  phone?: string;
+  address?: string;
+  subtotal: number;
+  shipping: number;
+  total: number;
+  status: string;
+  paymentMethod: string;
+  paymentStatus?: "PENDING" | "PAID" | "REFUNDED";
+  receiptNumber?: string;
+  items?: OrderItem[];
+  createdAt: string;
 };
 
 export type Testimonial = {
@@ -98,6 +138,8 @@ export type HomeData = {
   banners: Banner[];
   testimonials: Testimonial[];
   faqs: Faq[];
+  movingSentences: string[];
+  instagramFeed: InstagramFeedItem[];
 };
 
 export type ProductList = {
