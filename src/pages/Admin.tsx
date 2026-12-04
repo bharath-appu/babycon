@@ -130,6 +130,12 @@ function AdminConsole({
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<{
+    kind: TrashKind;
+    label: string;
+    data: unknown;
+    remove: (draft: CatalogData) => void;
+  } | null>(null);
 
   useEffect(() => {
     loadCatalog().then(setCatalog);
@@ -202,12 +208,18 @@ function AdminConsole({
     data: unknown,
     remove: (draft: CatalogData) => void,
   ) {
-    if (!window.confirm(`Move “${label}” to Recently deleted? It will be permanently removed after 48 hours.`)) return;
+    setPendingDelete({ kind, label, data, remove });
+  }
+
+  function confirmDelete() {
+    if (!pendingDelete) return;
+    const { kind, label, data, remove } = pendingDelete;
     update((draft) => {
       remove(draft);
       draft.trash = [newTrashItem(kind, label, data), ...(draft.trash ?? [])];
     });
     notify(`“${label}” moved to Recently deleted`);
+    setPendingDelete(null);
   }
 
   function restoreTrash(id: string) {
@@ -368,13 +380,15 @@ function AdminConsole({
                   setSidebarOpen(false);
                 }}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
-                  isActive ? "bg-blush text-berry" : "text-navy/70 hover:bg-blush hover:text-berry"
+                  isActive
+                    ? "bg-blush text-black shadow-sm ring-1 ring-berry/25"
+                    : "text-black hover:bg-blush"
                 }`}
               >
-                <Icon className="size-4 shrink-0" />
+                <Icon className={`size-4 shrink-0 ${isActive ? "text-berry" : "text-berry/80"}`} />
                 <span className="min-w-0">
-                  <span className="block text-[12.5px] font-semibold leading-tight">{item.label}</span>
-                  <span className="block truncate text-[9.5px] text-mauve">{item.hint}</span>
+                  <span className="block text-[12.5px] font-semibold leading-tight text-black">{item.label}</span>
+                  <span className="block truncate text-[9.5px] font-medium text-black/60">{item.hint}</span>
                 </span>
               </button>
             );
@@ -440,6 +454,52 @@ function AdminConsole({
       </div>
 
       <Doodle name="sparkle" className="pointer-events-none fixed bottom-4 right-4 hidden size-8 opacity-30 lg:block" />
+
+      {pendingDelete ? (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-delete-title"
+          aria-describedby="admin-delete-copy"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setPendingDelete(null);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-berry/10 text-berry">
+                <Trash2 className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="admin-delete-title" className="text-lg font-semibold text-black">
+                  Move to Recently deleted?
+                </h2>
+                <p id="admin-delete-copy" className="mt-1 text-sm leading-relaxed text-black/70">
+                  “{pendingDelete.label}” will be moved to Recently deleted and permanently removed after 48 hours.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                className="btn btn-outline h-10 px-4 text-[11px]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                className="btn h-10 px-4 text-[11px] text-white shadow-sm"
+                style={{ background: "linear-gradient(135deg,#e11d48,#9e4a66)" }}
+              >
+                <Trash2 className="size-3.5" /> Move to trash
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {toast ? (
         <div className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-plum px-5 py-2.5 text-xs font-semibold text-white shadow-xl">

@@ -560,6 +560,448 @@
       "soldCount": 0,
       "createdAt": "2026-11-25T12:05:20.540Z",
       "reviews": []
+    },
+    {
+      "shortDescription": "Cloud-soft hooded romper for cosy days.",
+      "compareAtPrice": 1299,
+      "colors": [],
+      "badges": [
+        "New in"
+      ],
+      "tags": [],
+      "isFeatured": true,
+      "isTopSelling": false,
+      "returnsPolicy": "7-day easy replacement on unused pieces with tags.",
+      "rating": 5,
+      "reviewCount": 0,
+      "soldCount": 0,
+      "reviews": [],
+      "id": "prod_demo_11",
+      "name": "Cloudy Hooded Romper",
+      "slug": "cloudy-hooded-romper",
+      "description": "A cloud-soft hooded romper in brushed cotton with easy snap buttons and a cosy hood for chilly mornings. Gentle on skin and simple to change.",
+      "price": 899,
+      "sku": "BC-DEMO-11",
+      "stock": 18,
+      "category": {
+        "id": "cmx0rjmuj000jmab06etjryft",
+        "name": "Rompers & Onesies",
+        "slug": "rompers-onesies"
+      },
+      "collections": [
+        {
+          "name": "Newborn essentials",
+          "slug": "new-born-essentials"
+        },
+        {
+          "name": "Baby girl",
+          "slug": "baby-girl"
+        }
+      ],
+      "images": [
+        {
+          "url": "/images/products/cloudy-hooded-romper-1.jpg",
+          "altText": "Cloudy Hooded Romper"
+        },
+        {
+          "url": "/images/products/cloudy-hooded-romper-2.jpg",
+          "altText": "Cloudy Hooded Romper detail"
+        }
+      ],
+      "sizes": [
+        "NB – 3M",
+        "3 – 6 M",
+        "6 – 12 M"
+      ],
+      "fabric": "100% brushed cotton",
+      "care": "Machine wash cold, tumble dry low",
+      "createdAt": "2026-12-04T12:11:00.000Z"
+    },
+    {
+      "shortDescription": "Breathable double-layer muslin blanket.",
+      "compareAtPrice": 1599,
+      "colors": [],
+      "badges": [
+        "New in"
+      ],
+      "tags": [],
+      "isFeatured": true,
+      "isTopSelling": true,
+      "returnsPolicy": "7-day easy replacement on unused pieces with tags.",
+      "rating": 5,
+      "reviewCount": 0,
+      "soldCount": 0,
+      "reviews": [],
+      "id": "prod_demo_12",
+      "name": "Cozy Baby Blanket",
+      "slug": "cozy-baby-blanket",
+      "description": "A double-layer muslin blanket that is breathable, warm and beautifully soft. Perfect for swaddling, tummy time and pram naps.",
+      "price": 1199,
+      "sku": "BC-DEMO-12",
+      "stock": 22,
+      "category": {
+        "id": "cmx0rjmou000gmab01532unyr",
+        "name": "Blankets & Swaddles",
+        "slug": "blankets-swaddles"
+      },
+      "collections": [
+        {
+          "name": "Newborn essentials",
+          "slug": "new-born-essentials"
+        },
+        {
+          "name": "Size 0–6M",
+          "slug": "size-0-6m"
+        }
+      ],
+      "images": [
+        {
+          "url": "/images/products/cozy-baby-blanket-1-1.jpg",
+          "altText": "Cozy Baby Blanket"
+        },
+        {
+          "url": "/images/products/cozy-baby-blanket-1-2.jpg",
+          "altText": "Cozy Baby Blanket detail"
+        }
+      ],
+      "sizes": [
+        "NB – 3M",
+        "3 – 6 M",
+        "6 – 12 M"
+      ],
+      "fabric": "100% cotton muslin",
+      "care": "Machine wash cold, tumble dry low",
+      "createdAt": "2026-12-04T12:12:00.000Z"
+    },
+    {
+      "shortDescription": "Soft denim dungarees with adjustable straps.",
+      "compareAtPrice": 1399,
+      "colors": [],
+      "badges": [],
+      "tags": [],
+      "isFeatured": false,
+      "isTopSelling": false,
+      "returnsPolicy": "7-day easy replacement on unused pieces with tags.",
+      "rating": 5,
+      "reviewCount": 0,
+      "soldCount": 0,
+      "reviews": [],
+      "id": "prod_demo_13",
+      "name": "Denim Dungarees",
+      "slug": "denim-dungarees",
+      "description": "Classic soft denim dungarees with adjustable straps and a roomy fit for wriggly little ones. Layer over a bodysuit for everyday adventures.",
+      "price": 999,
+      "sku": "BC-DEMO-13",
+      "stock": 16,
+      "category": {
+        "id": "cmx0rjmvy000kmab0y2cq26ti",
+        "name": "Dungarees",
+        "slug": "dungarees"
+      },
+      "collections": [
+        {
+          "name": "Baby boy",
+          "slug": "baby-boy"
+        },
+        {
+          "name": "Size 6–12M",
+          "slug": "size-6-12m"
+        }
+      ],
+      "images": [
+        {
+          "url": "/images/products/denim-dungarees-1.jpg",
+          "altText": "Denim Dungarees"
+        },
+        {
+          "url": "/images/products/denim-dungarees-2.jpg",
+          "altText": "Denim Dungarees detail"
+        }
+      ],
+      "sizes": [
+        "NB – 3M",
+        "3 – 6 M",
+        "6 – 12 M"
+      ],
+      "fabric": "Soft cotton denim",
+      "care": "Machine wash cold inside out",
+      "createdAt": "2026-12-04T12:13:00.000Z"
+    },
+    {
+      "shortDescription": "Stretchy ribbed sleepsuit with a full zip.",
+      "compareAtPrice": 1199,
+      "colors": [],
+      "badges": [
+        "New in"
+      ],
+      "tags": [],
+      "isFeatured": true,
+      "isTopSelling": true,
+      "returnsPolicy": "7-day easy replacement on unused pieces with tags.",
+      "rating": 5,
+      "reviewCount": 0,
+      "soldCount": 0,
+      "reviews": [],
+      "id": "prod_demo_14",
+      "name": "Ribbed Zip Sleepsuit",
+      "slug": "ribbed-zip-sleepsuit",
+      "description": "A stretchy ribbed sleepsuit with a full-length zip and fold-over cuffs for quick night changes. Keeps little ones snug from bedtime to morning.",
+      "price": 849,
+      "sku": "BC-DEMO-14",
+      "stock": 30,
+      "category": {
+        "id": "cmx0rjmuj000jmab06etjryft",
+        "name": "Rompers & Onesies",
+        "slug": "rompers-onesies"
+      },
+      "collections": [
+        {
+          "name": "Newborn essentials",
+          "slug": "new-born-essentials"
+        },
+        {
+          "name": "Size 0–6M",
+          "slug": "size-0-6m"
+        }
+      ],
+      "images": [
+        {
+          "url": "/images/products/ribbed-zip-sleepsuit-1.png",
+          "altText": "Ribbed Zip Sleepsuit"
+        },
+        {
+          "url": "/images/products/ribbed-zip-sleepsuit-2.jpg",
+          "altText": "Ribbed Zip Sleepsuit detail"
+        }
+      ],
+      "sizes": [
+        "NB – 3M",
+        "3 – 6 M",
+        "6 – 12 M"
+      ],
+      "fabric": "Ribbed cotton blend",
+      "care": "Machine wash cold, tumble dry low",
+      "createdAt": "2026-12-04T12:14:00.000Z"
+    },
+    {
+      "shortDescription": "Bear-detail waffle dungarees for play days.",
+      "compareAtPrice": 1499,
+      "colors": [],
+      "badges": [],
+      "tags": [],
+      "isFeatured": false,
+      "isTopSelling": false,
+      "returnsPolicy": "7-day easy replacement on unused pieces with tags.",
+      "rating": 5,
+      "reviewCount": 0,
+      "soldCount": 0,
+      "reviews": [],
+      "id": "prod_demo_15",
+      "name": "Mimi Bear Dungarees",
+      "slug": "mimi-bear-dungarees",
+      "description": "Adorable bear-detail dungarees in a soft waffle weave. A sweet everyday outfit with plenty of room for crawling, climbing and cuddles.",
+      "price": 1099,
+      "sku": "BC-DEMO-15",
+      "stock": 14,
+      "category": {
+        "id": "cmx0rjmvy000kmab0y2cq26ti",
+        "name": "Dungarees",
+        "slug": "dungarees"
+      },
+      "collections": [
+        {
+          "name": "Baby girl",
+          "slug": "baby-girl"
+        },
+        {
+          "name": "Size 6–12M",
+          "slug": "size-6-12m"
+        }
+      ],
+      "images": [
+        {
+          "url": "/images/products/mimi-bear-dunagarees-1.jpg",
+          "altText": "Mimi Bear Dungarees"
+        },
+        {
+          "url": "/images/products/mimi-bear-dunagarees-2.jpg",
+          "altText": "Mimi Bear Dungarees detail"
+        }
+      ],
+      "sizes": [
+        "NB – 3M",
+        "3 – 6 M",
+        "6 – 12 M"
+      ],
+      "fabric": "Cotton waffle weave",
+      "care": "Machine wash cold, tumble dry low",
+      "createdAt": "2026-12-04T12:15:00.000Z"
+    },
+    {
+      "shortDescription": "A ready-to-gift newborn essentials bundle.",
+      "compareAtPrice": 1999,
+      "colors": [],
+      "badges": [
+        "New in"
+      ],
+      "tags": [],
+      "isFeatured": true,
+      "isTopSelling": true,
+      "returnsPolicy": "7-day easy replacement on unused pieces with tags.",
+      "rating": 5,
+      "reviewCount": 0,
+      "soldCount": 0,
+      "reviews": [],
+      "id": "prod_demo_16",
+      "name": "Newborn Welcome Combo",
+      "slug": "newborn-welcome-combo",
+      "description": "A ready-to-gift newborn bundle with a soft bodysuit, muslin wrapper, cap and mittens. Everything for the first precious days in one gentle set.",
+      "price": 1499,
+      "sku": "BC-DEMO-16",
+      "stock": 12,
+      "category": {
+        "id": "cmx0rjmq9000hmab080ce2i1m",
+        "name": "Sets & Combos",
+        "slug": "sets-combos"
+      },
+      "collections": [
+        {
+          "name": "Newborn essentials",
+          "slug": "new-born-essentials"
+        },
+        {
+          "name": "Combo sets",
+          "slug": "newborn-comfort-combo-set"
+        }
+      ],
+      "images": [
+        {
+          "url": "/images/products/newborn-welcome-combo-1.jpg",
+          "altText": "Newborn Welcome Combo"
+        },
+        {
+          "url": "/images/products/newborn-welcome-combo-2.jpg",
+          "altText": "Newborn Welcome Combo detail"
+        }
+      ],
+      "sizes": [
+        "NB – 3M",
+        "3 – 6 M",
+        "6 – 12 M"
+      ],
+      "fabric": "Cotton and muslin",
+      "care": "Machine wash cold, tumble dry low",
+      "createdAt": "2026-12-04T12:16:00.000Z"
+    },
+    {
+      "shortDescription": "Featherlight hooded muslin wrapper.",
+      "compareAtPrice": 1199,
+      "colors": [],
+      "badges": [],
+      "tags": [],
+      "isFeatured": false,
+      "isTopSelling": false,
+      "returnsPolicy": "7-day easy replacement on unused pieces with tags.",
+      "rating": 5,
+      "reviewCount": 0,
+      "soldCount": 0,
+      "reviews": [],
+      "id": "prod_demo_17",
+      "name": "Hooded Muslin Wrapper",
+      "slug": "hooded-muslin-wrapper",
+      "description": "A featherlight hooded wrapper in breathable muslin. Ideal for swaddling after bath time or keeping the pram breeze away.",
+      "price": 899,
+      "sku": "BC-DEMO-17",
+      "stock": 24,
+      "category": {
+        "id": "cmx0rjmou000gmab01532unyr",
+        "name": "Blankets & Swaddles",
+        "slug": "blankets-swaddles"
+      },
+      "collections": [
+        {
+          "name": "Newborn essentials",
+          "slug": "new-born-essentials"
+        },
+        {
+          "name": "Special offers",
+          "slug": "special-offers"
+        }
+      ],
+      "images": [
+        {
+          "url": "/images/products/hooded-muslin-wrapper-1.jpg",
+          "altText": "Hooded Muslin Wrapper"
+        },
+        {
+          "url": "/images/products/hooded-muslin-wrapper-2.jpg",
+          "altText": "Hooded Muslin Wrapper detail"
+        }
+      ],
+      "sizes": [
+        "NB – 3M",
+        "3 – 6 M",
+        "6 – 12 M"
+      ],
+      "fabric": "100% cotton muslin",
+      "care": "Machine wash cold, tumble dry low",
+      "createdAt": "2026-12-04T12:17:00.000Z"
+    },
+    {
+      "shortDescription": "Soft, absorbent hooded bath towels.",
+      "compareAtPrice": 999,
+      "colors": [],
+      "badges": [
+        "New in"
+      ],
+      "tags": [],
+      "isFeatured": true,
+      "isTopSelling": false,
+      "returnsPolicy": "7-day easy replacement on unused pieces with tags.",
+      "rating": 5,
+      "reviewCount": 0,
+      "soldCount": 0,
+      "reviews": [],
+      "id": "prod_demo_18",
+      "name": "Baby Hooded Bath Towels",
+      "slug": "baby-hooded-bath-towels",
+      "description": "Ultra-absorbent hooded bath towels that stay soft wash after wash. The cosy hood keeps tiny heads warm while you dry little toes.",
+      "price": 749,
+      "sku": "BC-DEMO-18",
+      "stock": 20,
+      "category": {
+        "id": "cmx0rjmta000imab0qajmb63z",
+        "name": "Bath & Care",
+        "slug": "bath-care"
+      },
+      "collections": [
+        {
+          "name": "Newborn essentials",
+          "slug": "new-born-essentials"
+        },
+        {
+          "name": "Accessories",
+          "slug": "accessories"
+        }
+      ],
+      "images": [
+        {
+          "url": "/images/products/baby-hooded-bath-towels-1.jpg",
+          "altText": "Baby Hooded Bath Towels"
+        },
+        {
+          "url": "/images/products/baby-hooded-bath-towels-2.jpg",
+          "altText": "Baby Hooded Bath Towels detail"
+        }
+      ],
+      "sizes": [
+        "NB – 3M",
+        "3 – 6 M",
+        "6 – 12 M"
+      ],
+      "fabric": "100% cotton terry",
+      "care": "Machine wash warm, tumble dry low",
+      "createdAt": "2026-12-04T12:18:00.000Z"
     }
   ],
   "categories": [

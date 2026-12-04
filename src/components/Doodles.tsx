@@ -40,16 +40,25 @@ export function Doodle({
   name,
   className = "",
   title,
+  color,
 }: {
   name: DoodleName;
   className?: string;
   title?: string;
+  /** Optional colour override so decorations can be rainbow-bright. */
+  color?: string;
 }) {
+  const fill = color ?? fills[name];
   return (
     <span className={`doodle ${className}`} aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
       {title ? <span className="sr-only">{title}</span> : null}
       <svg viewBox="0 0 24 24" focusable="false">
-        <g fill={fills[name]} stroke={name === "squiggle" ? "#b85c7a" : "none"} strokeWidth="2.2" strokeLinecap="round">
+        <g
+          fill={name === "squiggle" ? "none" : fill}
+          stroke={name === "squiggle" ? color ?? "#b85c7a" : "none"}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        >
           {paths[name]}
         </g>
       </svg>

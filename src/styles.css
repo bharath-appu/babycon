@@ -25,8 +25,10 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 96px;
+    overflow-x: clip;
   }
   body {
+    overflow-x: clip;
     background:
       radial-gradient(1100px 520px at 8% -10%, rgb(248 200 220 / 0.9), transparent 62%),
       radial-gradient(900px 420px at 95% 0%, rgb(239 163 189 / 0.38), transparent 58%),
@@ -317,3 +319,76 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------
+   Colourful black-text theme
+   All storefront copy reads black; the logo stays untouched because it
+   is an image. Accent colours remain on icons, badges and buttons.
+   ------------------------------------------------------------------ */
+body {
+  color: #0a0a0a;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: none;
+}
+html {
+  touch-action: pan-x pan-y;
+}
+.text-navy,
+.text-plum,
+.text-mauve,
+.text-baker-ink {
+  color: #0a0a0a;
+}
+[class*="text-navy/"],
+[class*="text-plum/"],
+[class*="text-mauve/"] {
+  color: #0a0a0a;
+}
+.btn-outline,
+.field {
+  color: #0a0a0a;
+}
+
+/* Shop by age — rainbow panel + manual snap scroller. */
+.age-panel {
+  background:
+    radial-gradient(circle at 8% 14%, rgba(255, 255, 255, 0.95), transparent 42%),
+    radial-gradient(circle at 92% 10%, rgba(255, 236, 179, 0.95), transparent 44%),
+    radial-gradient(circle at 50% 120%, rgba(198, 235, 255, 0.85), transparent 58%),
+    linear-gradient(120deg, #ffe3ef 0%, #fff3d6 38%, #e7f6ff 72%, #f1e6ff 100%);
+}
+.age-dot-field {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.9) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(184, 92, 122, 0.16) 1px, transparent 1px);
+  background-size: 26px 26px, 18px 18px;
+  background-position: 0 0, 9px 9px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.age-strip {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+}
+.age-strip > * {
+  scroll-snap-align: start;
+}
+
+/* Soft colourful blobs used behind every storefront page. */
+.page-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.page-decor .blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(46px);
+  opacity: 0.45;
+}
+

@@ -6,6 +6,7 @@ import { useCatalogVersion } from "../lib/catalog-store";
 import { defaultContact, resolveContact } from "../lib/contact";
 import type { ContactInfo } from "../types";
 import { Logo } from "./Logo";
+import { Doodle } from "./Doodles";
 
 const supportLinks = [
   { label: "Terms & Conditions", href: "/" },
@@ -98,12 +99,15 @@ export function Footer() {
   return (
     <footer className="mt-16">
       {/* Brand promise band */}
-      <div className="bg-plum text-cream">
-        <div className="container-x flex flex-col items-center gap-1.5 py-9 text-center">
-          <p className="font-display text-[clamp(22px,3.4vw,34px)] font-semibold leading-tight tracking-tight">
+      <div className="bg-[linear-gradient(120deg,#ffe1ec,#fff3d6_45%,#e7f6ff_78%,#f1e6ff)] text-black">
+        <div className="container-x relative flex flex-col items-center gap-1.5 overflow-hidden py-9 text-center">
+          <Doodle name="star" color="#f6b73c" className="doodle-float left-4 top-3 size-5 sm:size-6" />
+          <Doodle name="heart" color="#ff7aa2" className="right-5 top-4 size-5 sm:size-6" />
+          <Doodle name="sparkle" color="#b388ff" className="bottom-3 left-[30%] size-4 sm:size-5" />
+          <p className="relative font-display text-[clamp(22px,3.4vw,34px)] font-semibold leading-tight tracking-tight">
             Babycon Promise
           </p>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-cream/75 sm:text-xs">
+          <p className="relative text-[11px] font-semibold uppercase tracking-[0.26em] text-black/60 sm:text-xs">
             Buy better · Buy less · Wear more
           </p>
         </div>
@@ -185,7 +189,7 @@ export function Footer() {
               <p className="font-display text-lg font-semibold tracking-tight">Contact</p>
               <ul className="mt-4 space-y-3 text-base text-plum">
                 <li className="flex items-start gap-2">
-                  <Mail className="mt-0.5 size-4 shrink-0 text-plum/70" />
+                  <Mail className="mt-0.5 size-4 shrink-0 text-[#0284c7]" />
                   <a
                     href={`mailto:${contact.email}`}
                     className="break-all underline-offset-4 transition hover:text-berry hover:underline"
@@ -194,7 +198,7 @@ export function Footer() {
                   </a>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Phone className="mt-0.5 size-4 shrink-0 text-plum/70" />
+                  <Phone className="mt-0.5 size-4 shrink-0 text-[#16a34a]" />
                   <a
                     href={`tel:${contact.phone.replace(/\s+/g, "")}`}
                     className="underline-offset-4 transition hover:text-berry hover:underline"
@@ -203,7 +207,7 @@ export function Footer() {
                   </a>
                 </li>
                 <li className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-plum/70" />
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-[#e11d48]" />
                   <span className="leading-snug">{contact.address}</span>
                 </li>
               </ul>
@@ -213,21 +217,21 @@ export function Footer() {
       </div>
 
       {/* Legal + payment row */}
-      <div className="bg-baker-ink text-cream/70">
+      <div className="border-t border-line bg-[#ffeaf2] text-black">
         <div className="container-x flex flex-col items-center justify-between gap-3 py-5 text-xs sm:flex-row">
           <p>© {new Date().getFullYear()} Babycon. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <Link to="/contact" className="transition hover:text-cream">
+            <Link to="/contact" className="transition hover:text-berry">
               Contact us
             </Link>
-            <Link to="/" className="transition hover:text-cream">
+            <Link to="/" className="transition hover:text-berry">
               Shipping policy
             </Link>
-            <Link to="/" className="transition hover:text-cream">
+            <Link to="/" className="transition hover:text-berry">
               Returns
             </Link>
           </div>
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-cream/70">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-black/70">
             <span>Visa</span>
             <span>Mastercard</span>
             <span>UPI</span>

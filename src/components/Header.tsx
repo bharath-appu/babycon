@@ -25,7 +25,7 @@ const iconClass =
   "relative flex size-9 shrink-0 items-center justify-center rounded-full transition hover:-translate-y-0.5";
 
 const navClass =
-  "rounded-full px-3.5 py-2 text-[12.5px] font-semibold text-navy/80 transition hover:bg-blush hover:text-berry";
+  "rounded-full px-3.5 py-2 text-[12.5px] font-semibold text-black transition hover:bg-blush hover:text-berry";
 
 const fallbackSentences = [
   "FREE SHIPPING on all orders above ₹1999",
@@ -35,12 +35,12 @@ const fallbackSentences = [
 ];
 
 const mobileLinks = [
-  { label: "Home", to: "/", icon: Home, hint: "Back to the beginning", tone: "bg-blush text-berry" },
-  { label: "Shop by Age", to: "/#shop-by-age", icon: Sparkles, hint: "Find their perfect fit", tone: "bg-blush text-berry" },
-  { label: "Categories", to: "/shop", icon: LayoutGrid, hint: "Browse every little edit", tone: "bg-[#fff0d9] text-plum" },
-  { label: "Account", to: "/account", icon: User, hint: "Orders and details", tone: "bg-[#fff0d9] text-plum" },
-  { label: "Wishlist", to: "/wishlist", icon: Heart, hint: "Your saved favourites", tone: "bg-blush text-berry" },
-  { label: "Contact Us", to: "/contact", icon: Mail, hint: "We're happy to help", tone: "bg-rose text-plum" },
+  { label: "Home", to: "/", icon: Home, hint: "Back to the beginning", tone: "bg-[#e0f2fe] text-[#0284c7]" },
+  { label: "Shop by Age", to: "/#shop-by-age", icon: Sparkles, hint: "Find their perfect fit", tone: "bg-[#fef3c7] text-[#d97706]" },
+  { label: "Categories", to: "/shop", icon: LayoutGrid, hint: "Browse every little edit", tone: "bg-[#dcfce7] text-[#16a34a]" },
+  { label: "Account", to: "/account", icon: User, hint: "Orders and details", tone: "bg-[#ede9fe] text-[#7c3aed]" },
+  { label: "Wishlist", to: "/wishlist", icon: Heart, hint: "Your saved favourites", tone: "bg-[#ffe4e6] text-[#e11d48]" },
+  { label: "Contact Us", to: "/contact", icon: Mail, hint: "We're happy to help", tone: "bg-[#ffedd5] text-[#ea580c]" },
 ];
 
 const chipTones = [
@@ -103,12 +103,12 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40">
-      <div className="overflow-hidden border-b border-line bg-blush text-navy">
+      <div className="overflow-hidden border-b border-line bg-blush text-black">
         <div className="flex w-max marquee">
           {[0, 1].map((copy) => (
             <div key={copy} className="flex shrink-0 items-center gap-10 py-2.5 pr-10 text-[11px] font-semibold tracking-[0.06em]">
               {(sentences.length ? sentences : fallbackSentences).map((sentence, index) => (
-                <span key={`${copy}-${index}-${sentence}`} className={index === 0 ? "text-berry" : "text-navy/75"}>
+                <span key={`${copy}-${index}-${sentence}`} className="text-black">
                   {index === 0 ? "🎁" : "✦"} {sentence}
                 </span>
               ))}
@@ -120,7 +120,7 @@ export function Header() {
       <div className="border-b border-line bg-white/95 shadow-[0_16px_40px_-40px_rgba(81,64,71,0.35)] backdrop-blur-xl">
         <div className="container-x flex h-16 items-center gap-2 sm:h-[72px]">
           <button
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blush text-berry transition hover:-translate-y-0.5 hover:bg-berry hover:text-white lg:hidden"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#fef3c7] text-[#d97706] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#d97706] hover:text-white lg:hidden"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
           >
@@ -128,7 +128,7 @@ export function Header() {
           </button>
 
           <Link to="/" className="group flex flex-col leading-none">
-            <Logo className="h-9 transition group-hover:opacity-85 sm:h-10" />
+            <Logo className="h-8 transition group-hover:opacity-85 sm:h-10" />
             <span className="mt-0.5 hidden text-[8px] font-bold uppercase tracking-[0.24em] text-mauve/70 sm:block">
               Gentle beginnings
             </span>
@@ -236,7 +236,7 @@ export function Header() {
 
           <div className="ml-auto flex items-center gap-0.5">
             <button
-              className={`${iconClass} bg-blush text-berry hover:bg-berry hover:text-white`}
+              className={`${iconClass} bg-[#e0f2fe] text-[#0284c7] shadow-sm hover:bg-[#0284c7] hover:text-white`}
               onClick={() => setSearchOpen((value) => !value)}
               aria-label="Search"
             >
@@ -244,31 +244,31 @@ export function Header() {
             </button>
             <Link
               to="/account"
-              className={`${iconClass} hidden bg-blush text-berry hover:bg-berry hover:text-white sm:flex`}
+              className={`${iconClass} hidden bg-[#ede9fe] text-[#7c3aed] shadow-sm hover:bg-[#7c3aed] hover:text-white sm:flex`}
               aria-label="Account"
             >
               <User className="size-[18px]" />
             </Link>
             <Link
               to="/wishlist"
-              className={`${iconClass} bg-blush text-berry hover:bg-berry hover:text-white`}
+              className={`${iconClass} bg-[#ffe4e6] text-[#e11d48] shadow-sm hover:bg-[#e11d48] hover:text-white`}
               aria-label="Wishlist"
             >
               <Heart className="size-[18px]" />
               {wishlist.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-berry text-[9px] font-bold text-white ring-2 ring-white">
+                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#e11d48] text-[9px] font-bold text-white ring-2 ring-white">
                   {wishlist.length}
                 </span>
               )}
             </Link>
             <button
-              className={`${iconClass} bg-blush text-berry hover:bg-berry hover:text-white`}
+              className={`${iconClass} bg-[#dcfce7] text-[#16a34a] shadow-sm hover:bg-[#16a34a] hover:text-white`}
               onClick={() => setDrawerOpen(true)}
               aria-label="Open bag"
             >
               <ShoppingBag className="size-[18px]" />
               {count > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-berry text-[9px] font-bold text-white ring-2 ring-white">
+                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#16a34a] text-[9px] font-bold text-white ring-2 ring-white">
                   {count}
                 </span>
               )}
@@ -286,7 +286,7 @@ export function Header() {
                 navigate(`/search?q=${encodeURIComponent(query)}`);
               }}
             >
-              <Search className="size-4 text-mauve" />
+              <Search className="size-4 text-[#0284c7]" />
               <input
                 autoFocus
                 value={query}
@@ -324,7 +324,7 @@ export function Header() {
             <button
               onClick={() => setOpen(false)}
               aria-label="Close menu"
-              className="flex size-9 items-center justify-center rounded-full bg-white text-berry shadow-sm transition hover:bg-berry hover:text-white"
+              className="flex size-9 items-center justify-center rounded-full bg-white text-[#e11d48] shadow-sm transition hover:bg-[#e11d48] hover:text-white"
             >
               <X className="size-5" />
             </button>

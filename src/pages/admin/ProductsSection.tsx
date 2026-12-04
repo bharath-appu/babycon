@@ -141,7 +141,7 @@ export function ProductsSection({
 
   return (
     <div className="space-y-5">
-      {editing ? (
+      {creating && editing ? (
         <ProductEditor
           product={editing}
           catalog={catalog}
@@ -173,7 +173,24 @@ export function ProductsSection({
       >
         {filtered.length ? (
           <div className="divide-y divide-line">
-            {filtered.map((product) => (
+            {filtered.map((product) =>
+              !creating && editing?.id === product.id ? (
+                <div key={product.id} className="py-4">
+                  <ProductEditor
+                    product={editing ?? product}
+                    catalog={catalog}
+                    creating={false}
+                    onChange={setEditing}
+                    onCancel={() => {
+                      setEditing(null);
+                      setCreating(false);
+                    }}
+                    onSave={saveProduct}
+                    upload={upload}
+                    displayUrl={displayUrl}
+                  />
+                </div>
+              ) : (
               <div key={product.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
                 <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-sand">
                   {product.images[0] ? (

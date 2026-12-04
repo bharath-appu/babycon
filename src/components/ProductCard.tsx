@@ -12,7 +12,7 @@ export function ProductCard({ product }: { product: ProductCardType }) {
   const off = discount(product.price, product.compareAtPrice);
 
   return (
-    <article className="group relative flex flex-col">
+    <article className="group relative flex h-full flex-col">
       <div className="relative aspect-square overflow-hidden rounded-2xl bg-sand transition duration-500 group-hover:shadow-[0_24px_50px_-34px_rgba(81,64,71,0.38)]">
         <Link to={href} className="absolute inset-0 z-[1]" aria-label={`View ${product.name}`}>
           {product.images[0] ? (
@@ -48,7 +48,7 @@ export function ProductCard({ product }: { product: ProductCardType }) {
           onClick={() => toggleWish(product)}
           aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
           className={`absolute right-2.5 top-2.5 z-[3] flex size-8 items-center justify-center rounded-full shadow-sm transition hover:scale-110 ${
-            wished ? "bg-berry text-white" : "bg-white/90 text-navy hover:text-berry"
+            wished ? "bg-[#e11d48] text-white" : "bg-white/90 text-[#e11d48] hover:bg-[#e11d48] hover:text-white"
           }`}
         >
           <Heart className={`size-4 ${wished ? "fill-current" : ""}`} />
@@ -58,23 +58,25 @@ export function ProductCard({ product }: { product: ProductCardType }) {
       <div className="flex flex-1 flex-col px-0.5 pt-3">
         <Link
           to={href}
-          className="line-clamp-2 font-display text-[13px] font-semibold leading-snug text-navy transition group-hover:text-berry"
+          className="line-clamp-2 min-h-[2.6em] font-display text-[13px] font-semibold leading-snug text-navy transition group-hover:text-berry"
         >
           {product.name}
         </Link>
-        <div className="mt-1.5 flex flex-wrap items-baseline gap-1.5">
-          <span className="text-[14px] font-semibold text-navy">{money.format(product.price)}</span>
-          {product.compareAtPrice ? (
-            <span className="text-[12px] text-mauve line-through">{money.format(product.compareAtPrice)}</span>
-          ) : null}
+        <div className="mt-auto pt-1.5">
+          <div className="flex flex-wrap items-baseline gap-1.5">
+            <span className="text-[14px] font-semibold text-navy">{money.format(product.price)}</span>
+            {product.compareAtPrice ? (
+              <span className="text-[12px] text-mauve line-through">{money.format(product.compareAtPrice)}</span>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => add(product)}
+            className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-berry text-[11px] font-bold uppercase tracking-[0.1em] text-white transition hover:bg-plum"
+          >
+            <ShoppingBag className="size-3.5" /> Add to cart
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => add(product)}
-          className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-berry text-[11px] font-bold uppercase tracking-[0.1em] text-white transition hover:bg-plum"
-        >
-          <ShoppingBag className="size-3.5" /> Add to cart
-        </button>
       </div>
     </article>
   );

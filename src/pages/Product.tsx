@@ -216,11 +216,11 @@ export function Product() {
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <div className="flex items-center rounded-full border border-line bg-white">
-              <button onClick={() => setQty((value) => Math.max(1, value - 1))} className="p-2.5" aria-label="Decrease">
+              <button onClick={() => setQty((value) => Math.max(1, value - 1))} className="p-2.5 text-[#e11d48]" aria-label="Decrease">
                 <Minus className="size-3.5" />
               </button>
               <span className="w-8 text-center text-sm font-semibold">{qty}</span>
-              <button onClick={() => setQty((value) => Math.min(20, value + 1))} className="p-2.5" aria-label="Increase">
+              <button onClick={() => setQty((value) => Math.min(20, value + 1))} className="p-2.5 text-[#16a34a]" aria-label="Increase">
                 <Plus className="size-3.5" />
               </button>
             </div>
@@ -234,7 +234,7 @@ export function Product() {
               onClick={() => toggleWish(product)}
               aria-label="Save to wishlist"
               className={`flex size-11 items-center justify-center rounded-full border transition ${
-                wished ? "border-berry bg-berry text-white" : "border-line bg-white text-navy hover:text-berry"
+                wished ? "border-[#e11d48] bg-[#e11d48] text-white" : "border-[#e11d48]/30 bg-white text-[#e11d48] hover:bg-[#e11d48] hover:text-white"
               }`}
             >
               <Heart className={`size-4 ${wished ? "fill-current" : ""}`} />
@@ -243,13 +243,13 @@ export function Product() {
 
           <div className="mt-5 grid gap-2 rounded-2xl bg-blush p-4 text-[12px] text-navy/80">
             <p className="flex items-center gap-2">
-              <Truck className="size-4 text-cerulean" /> Dispatched within 24–48 hours
+              <Truck className="size-4 text-[#0284c7]" /> Dispatched within 24–48 hours
             </p>
             <p className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-cerulean" /> 7-day easy replacement
+              <ShieldCheck className="size-4 text-[#16a34a]" /> 7-day easy replacement
             </p>
             <p className="flex items-center gap-2">
-              <BadgeCheck className="size-4 text-cerulean" /> {product.stock > 0 ? `${product.stock} in stock` : "Made to order"}
+              <BadgeCheck className="size-4 text-[#7c3aed]" /> {product.stock > 0 ? `${product.stock} in stock` : "Made to order"}
             </p>
           </div>
 

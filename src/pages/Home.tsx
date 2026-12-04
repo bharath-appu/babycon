@@ -57,10 +57,10 @@ const exploreCategories = [
 ];
 
 const highlights = [
-  { icon: BadgeCheck, title: "Premium quality", text: "Muslin & gentle cottons" },
-  { icon: Leaf, title: "Baby-safe fabrics", text: "Skin-friendly, breathable" },
-  { icon: Truck, title: "Quick dispatch", text: "Within 24–48 hours" },
-  { icon: ShieldCheck, title: "Easy returns", text: "7-day replacement" },
+  { icon: BadgeCheck, title: "Premium quality", text: "Muslin & gentle cottons", tone: "bg-[#e0f2fe] text-[#0284c7]" },
+  { icon: Leaf, title: "Baby-safe fabrics", text: "Skin-friendly, breathable", tone: "bg-[#dcfce7] text-[#16a34a]" },
+  { icon: Truck, title: "Quick dispatch", text: "Within 24–48 hours", tone: "bg-[#fef3c7] text-[#d97706]" },
+  { icon: ShieldCheck, title: "Easy returns", text: "7-day replacement", tone: "bg-[#ede9fe] text-[#7c3aed]" },
 ];
 
 const fallbackSlides: Banner[] = [
@@ -247,43 +247,53 @@ export function Home() {
     <>
       <h1 className="sr-only">Babycon — soft baby clothing, muslin essentials and newborn hospital kits in India</h1>
 
-      {/* Age strip */}
+      {/* Age strip — colourful left-to-right manual scroller */}
       {ages.length > 0 ? (
         <section id="shop-by-age" className="container-x scroll-mt-28 pt-4">
-          <div className="surface soft-panel overflow-hidden px-4 py-5 sm:px-7 sm:py-6">
+          <div className="age-panel relative overflow-hidden rounded-[2rem] border border-white/70 px-4 py-6 shadow-[0_30px_80px_-64px_rgba(81,64,71,0.55)] sm:px-7 sm:py-7">
+            <div aria-hidden className="pointer-events-none absolute inset-0">
+              <Doodle name="star" color="#f6b73c" className="doodle-float left-3 top-3 size-6 sm:left-6 sm:size-8" />
+              <Doodle name="cloud" color="#8fd3ff" className="doodle-float right-14 top-2 size-8 opacity-90 sm:right-28 sm:size-10" />
+              <Doodle name="heart" color="#ff7aa2" className="right-4 top-11 size-5 opacity-90 sm:right-10 sm:top-12 sm:size-6" />
+              <Doodle name="sparkle" color="#b388ff" className="doodle-float bottom-4 left-[32%] size-5 opacity-90 sm:size-6" />
+              <Doodle name="star" color="#ff9f68" className="bottom-5 right-[16%] size-4 opacity-90 sm:size-5" />
+              <Doodle name="smile" color="#ffd166" className="left-5 bottom-3 hidden size-7 opacity-90 sm:block" />
+              <span className="age-dot-field" />
+            </div>
+
             <div className="relative mb-4 flex items-end justify-between gap-3">
-              <div aria-hidden className="pointer-events-none absolute inset-0 hidden sm:block">
-                <Doodle name="star" className="doodle-float -left-1 -top-3 size-6 sm:size-8" />
-                <Doodle name="cloud" className="left-[38%] top-0 size-7 opacity-80" />
-              </div>
               <div>
                 <span className="section-kicker">Find their fit</span>
-                <h2 className="mt-2 text-[22px] text-plum sm:text-[28px]">Shop by age</h2>
+                <h2 className="mt-2 text-[22px] text-black sm:text-[28px]">Shop by age</h2>
               </div>
-              <Link to="/shop" className="flex items-center gap-1 pb-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-plum hover:text-berry">
+              <Link to="/shop" className="flex items-center gap-1 pb-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-black hover:text-berry">
                 All sizes <ArrowUpRight className="size-3.5" />
               </Link>
             </div>
-            <div className="flex flex-wrap justify-center gap-x-3 gap-y-5 sm:flex-nowrap sm:justify-between sm:gap-4 lg:justify-center lg:gap-6 xl:gap-8">
-              {ages.map((age) => (
-                <Link
-                  key={age.id}
-                  to={age.href}
-                  className="group flex w-[calc(33.333%-0.5rem)] max-w-[112px] shrink-0 flex-col items-center text-center sm:w-auto sm:max-w-none sm:flex-1 lg:w-[120px] lg:flex-none"
-                >
-                  <span className="relative block size-[76px] rounded-full p-[3px] transition duration-500 group-hover:scale-105 min-[360px]:size-[84px] sm:size-[88px] lg:size-[92px]">
-                    <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,#f8c8dc,#efa3bd,#b85c7a,#f8c8dc)] opacity-80 transition group-hover:opacity-100" />
-                    <img
-                      src={assetUrl(age.image)}
-                      alt={age.label}
-                      loading="lazy"
-                      className="relative size-full rounded-full border-[3px] border-white object-cover shadow-sm"
-                    />
-                  </span>
-                  <span className="mt-2.5 text-[12px] font-bold uppercase leading-tight tracking-[0.06em] text-plum sm:text-[13px]">{age.label}</span>
-                  {age.sub ? <span className="mt-0.5 text-[12px] leading-tight text-mauve sm:text-[12px] lg:text-[13px]">{age.sub}</span> : null}
-                </Link>
-              ))}
+
+            <div className="relative">
+              <div className="age-strip no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 sm:mx-auto sm:grid sm:max-w-3xl sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0">
+                {ages.map((age) => (
+                  <Link
+                    key={age.id}
+                    to={age.href}
+                    className="group flex w-[102px] shrink-0 snap-start flex-col items-center text-center sm:w-full sm:max-w-[120px] sm:justify-self-center"
+                  >
+                    <span className="relative block size-[78px] rounded-full p-[3px] transition duration-500 group-hover:-translate-y-1 group-hover:scale-105 sm:size-[92px]">
+                      <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,#f8c8dc,#efa3bd,#f6b73c,#8fd3ff,#b388ff,#f8c8dc)] opacity-90 transition group-hover:opacity-100" />
+                      <img
+                        src={assetUrl(age.image)}
+                        alt={age.label}
+                        loading="lazy"
+                        className="relative size-full rounded-full border-[3px] border-white object-cover shadow-sm"
+                      />
+                    </span>
+                    <span className="mt-2.5 text-[12px] font-bold uppercase leading-tight tracking-[0.06em] text-black sm:text-[13px]">{age.label}</span>
+                    {age.sub ? <span className="mt-0.5 text-[12px] leading-tight text-black/60 sm:text-[12px] lg:text-[13px]">{age.sub}</span> : null}
+                  </Link>
+                ))}
+              </div>
+              <span className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white/80 to-transparent sm:hidden" />
             </div>
           </div>
         </section>
@@ -358,9 +368,10 @@ export function Home() {
             </>
           )}
 
-          <Doodle name="heart" className="doodle-float left-3 top-3 z-10 size-6 text-rose sm:left-5 sm:top-5 sm:size-8" />
-          <Doodle name="star" className="doodle-float right-3 top-3 z-10 size-5 sm:right-5 sm:top-5 sm:size-7" />
-          <Doodle name="sparkle" className="bottom-3 right-3 z-10 hidden size-6 opacity-90 sm:block" />
+          <Doodle name="heart" color="#ff7aa2" className="doodle-float left-3 top-3 z-10 size-6 sm:left-5 sm:top-5 sm:size-8" />
+          <Doodle name="star" color="#f6b73c" className="doodle-float right-3 top-3 z-10 size-5 sm:right-5 sm:top-5 sm:size-7" />
+          <Doodle name="sparkle" color="#b388ff" className="bottom-3 right-3 z-10 hidden size-6 opacity-90 sm:block" />
+          <Doodle name="cloud" color="#8fd3ff" className="bottom-4 left-4 z-10 hidden size-8 opacity-80 sm:block" />
         </div>
       </section>
 
@@ -369,7 +380,7 @@ export function Home() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {highlights.map((item) => (
             <div key={item.title} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blush text-cerulean">
+              <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${item.tone}`}>
                 <item.icon className="size-5" />
               </span>
               <div className="min-w-0">
@@ -384,10 +395,11 @@ export function Home() {
       {/* Explore by category */}
       <section className="container-x py-12">
         <div className="relative text-center">
-          <Doodle name="sparkle" className="doodle-float -top-2 left-[calc(50%-9rem)] hidden size-7 sm:inline-flex" />
-          <Doodle name="squiggle" className="left-[calc(50%+7.5rem)] top-4 hidden size-8 opacity-80 sm:inline-flex" />
+          <Doodle name="sparkle" color="#b388ff" className="doodle-float -top-2 left-[calc(50%-9rem)] hidden size-7 sm:inline-flex" />
+          <Doodle name="squiggle" color="#f6b73c" className="left-[calc(50%+7.5rem)] top-4 hidden size-8 opacity-90 sm:inline-flex" />
+          <Doodle name="star" color="#8fd3ff" className="right-[calc(50%-12rem)] top-6 hidden size-5 opacity-90 sm:inline-flex" />
           <span className="section-kicker">Explore by category</span>
-          <h2 className="mt-3 text-[26px] text-plum sm:text-[32px]">Every little thing, sorted</h2>
+          <h2 className="mt-3 text-[26px] text-black sm:text-[32px]">Every little thing, sorted</h2>
         </div>
         <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
           {categoryTiles.map((category) => (
@@ -450,7 +462,7 @@ export function Home() {
           </div>
           <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
             {top.slice(0, 6).map((product, index) => (
-              <Link key={product.id} to={`/product/${product.slug}`} className="group block">
+              <Link key={product.id} to={`/product/${product.slug}`} className="group flex h-full flex-col">
                 <span className="relative block aspect-square overflow-hidden rounded-2xl bg-sand">
                   {product.images[0] ? (
                     <img
@@ -464,10 +476,10 @@ export function Home() {
                     #{index + 1}
                   </span>
                 </span>
-                <span className="mt-2.5 line-clamp-2 block font-display text-[12px] font-semibold leading-snug text-navy transition group-hover:text-berry">
+                <span className="mt-2.5 line-clamp-2 min-h-[2.6em] block font-display text-[12px] font-semibold leading-snug text-navy transition group-hover:text-berry">
                   {product.name}
                 </span>
-                <span className="mt-1 block text-[13px] font-semibold text-navy">{money.format(product.price)}</span>
+                <span className="mt-auto block pt-1 text-[13px] font-semibold text-navy">{money.format(product.price)}</span>
               </Link>
             ))}
           </div>
