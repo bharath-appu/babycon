@@ -27,6 +27,11 @@ type CloudinaryConfig = {
 const CATALOG_ID = "default";
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const ADMIN_TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
+// Temporary fallback requested by the store owner. It expires automatically and
+// should be removed once a private ADMIN_PASSWORD is configured.
+const BOOTSTRAP_ADMIN_PASSWORD_HASH =
+  "99cb51c516e4e9bb0f3502cfc11ef61142346f5890364036224215d28ac8ca5f";
+const BOOTSTRAP_ADMIN_PASSWORD_EXPIRES_AT = Date.parse("2026-12-11T00:00:00Z");
 const CATALOG_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=3600";
 
 function catalogCacheKey(request: Request) {
@@ -88,6 +93,15 @@ function timingSafeEqual(given: string, expected: string) {
     diff |= given.charCodeAt(index) ^ expected.charCodeAt(index);
   }
   return diff === 0;
+}
+
+async function bootstrapAdminPasswordMatches(given: string) {
+  if (!given || Date.now() > BOOTSTRAP_ADMIN_PASSWORD_EXPIRES_AT) return false;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(given));
+  const hex = Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  return timingSafeEqual(hex, BOOTSTRAP_ADMIN_PASSWORD_HASH);
 }
 
 function adminSigningKey(env: Env) {
@@ -353,7 +367,6 @@ async function handleAdminLogin(request: Request, env: Env) {
   }
 
   const expected = adminPassword(env);
-  if (!expected) return json({ error: "Admin password is not configured." }, 503);
 
   let payload: { password?: unknown } = {};
   try {
@@ -363,7 +376,10 @@ async function handleAdminLogin(request: Request, env: Env) {
   }
 
   const given = typeof payload.password === "string" ? payload.password : "";
-  if (!timingSafeEqual(given, expected)) {
+  const valid =
+    (Boolean(expected) && timingSafeEqual(given, expected)) ||
+    (await bootstrapAdminPasswordMatches(given));
+  if (!valid) {
     await new Promise((resolve) => setTimeout(resolve, 350));
     return json({ error: "Incorrect password." }, 401);
   }
