@@ -19,13 +19,11 @@ npm run build     # type-check + production bundle in dist/
 npm run preview   # serve the production bundle locally
 ```
 
-## Admin login
+## Admin studio
 
-- Email: `babycon.clothing@gmail.com`
-- Password: `Ani2508*`
-
-The sign-in page fills these credentials for convenience. Authentication is a
-local demo implementation; do not use it for real customer data.
+Open `/admin` directly. The admin password is verified server-side by the Worker
+using the `ADMIN_PASSWORD` secret; no admin credentials are included in the
+frontend bundle.
 
 ## Admin studio
 

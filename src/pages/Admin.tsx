@@ -39,7 +39,7 @@ import {
   X,
 } from "lucide-react";
 import { assetUrl } from "../lib/assets";
-import { ADMIN_CREDENTIALS, authClient } from "../lib/auth-client";
+import { adminLogin, adminSessionValid, clearAdminToken } from "../lib/admin-session";
 import {
   defaultAgeGroups,
   defaultContact,
@@ -114,7 +114,6 @@ const formatBytes = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
 const MAX_LOGIN_ATTEMPTS = 3;
 const LOGIN_LOCK_MS = 5 * 60 * 1000;
 const LOGIN_GUARD_KEY = "babycon.admin.login-guard";
-const ADMIN_UNLOCK_KEY = "babycon.admin.unlocked";
 
 type LoginGuard = { attempts: number; lockedUntil: number };
 
@@ -133,36 +132,47 @@ function readLoginGuard(): LoginGuard {
 }
 
 export function Admin() {
-  const { data: session } = authClient.useSession();
-  const user = session.user;
-  const [unlocked, setUnlocked] = useState(() => {
-    try {
-      return sessionStorage.getItem(ADMIN_UNLOCK_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [state, setState] = useState<"checking" | "locked" | "unlocked">("checking");
 
-  if (!user || user.role !== "admin" || !unlocked) {
+  useEffect(() => {
+    let active = true;
+    adminSessionValid().then((valid) => {
+      if (active) setState(valid ? "unlocked" : "locked");
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex, nofollow";
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, []);
+
+  if (state === "checking") {
     return (
-      <AdminGate
-        onUnlocked={() => {
-          try {
-            sessionStorage.setItem(ADMIN_UNLOCK_KEY, "1");
-          } catch {
-            // ignore storage restrictions
-          }
-          setUnlocked(true);
-        }}
-      />
+      <div className="flex min-h-screen items-center justify-center bg-sand">
+        <span className="size-6 animate-spin rounded-full border-2 border-blush border-t-berry" />
+      </div>
     );
   }
 
-  return <AdminConsole user={user} />;
+  if (state === "locked") {
+    return <AdminGate onUnlocked={() => setState("unlocked")} />;
+  }
+
+  return (
+    <AdminConsole
+      user={{ name: "Babycon Admin", email: "Store administrator" }}
+      onSignOut={() => setState("locked")}
+    />
+  );
 }
 
 function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -208,11 +218,9 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
     setBusy(true);
     setError("");
 
-    const normalized = email.trim().toLowerCase();
-    const valid =
-      normalized === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password;
+    const result = await adminLogin(password);
 
-    if (!valid) {
+    if (!result.ok) {
       const attempts = guard.attempts + 1;
       if (attempts >= MAX_LOGIN_ATTEMPTS) {
         saveGuard({ attempts: MAX_LOGIN_ATTEMPTS, lockedUntil: Date.now() + LOGIN_LOCK_MS });
@@ -221,20 +229,16 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
       } else {
         saveGuard({ attempts, lockedUntil: 0 });
         const left = MAX_LOGIN_ATTEMPTS - attempts;
-        setError(`Incorrect email or password. ${left} attempt${left === 1 ? "" : "s"} left.`);
+        setError(
+          `${result.error ?? "Incorrect password."} ${left} attempt${left === 1 ? "" : "s"} left.`,
+        );
       }
       setBusy(false);
       return;
     }
 
-    const result = await authClient.signIn.email({ email: normalized, password });
-    if (result.error) {
-      setError(result.error.message ?? "Could not sign in.");
-      setBusy(false);
-      return;
-    }
-
     saveGuard({ attempts: 0, lockedUntil: 0 });
+    setPassword("");
     onUnlocked();
     setBusy(false);
   }
@@ -301,23 +305,6 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
             <p className="mt-1 text-sm text-mauve">Sign in to manage the Babycon storefront.</p>
 
             <form onSubmit={submit} className="mt-7 space-y-4">
-              <label className="block text-xs font-semibold text-navy/70">
-                Email address
-                <div className="relative mt-1.5">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#b0426a]" />
-                  <input
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    className="field h-11 w-full pl-10"
-                    type="email"
-                    autoComplete="username"
-                    placeholder="Enter admin email"
-                    disabled={locked || busy}
-                    required
-                  />
-                </div>
-              </label>
-
               <label className="block text-xs font-semibold text-navy/70">
                 Password
                 <div className="relative mt-1.5">
@@ -410,7 +397,13 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
   );
 }
 
-function AdminConsole({ user }: { user: { email: string; name: string } }) {
+function AdminConsole({
+  user,
+  onSignOut,
+}: {
+  user: { email: string; name: string };
+  onSignOut: () => void;
+}) {
   const [section, setSection] = useState<Section>("dashboard");
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [media, setMedia] = useState<MediaMeta[]>([]);
@@ -731,12 +724,8 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
             </Link>
             <button
               onClick={() => {
-                try {
-                  sessionStorage.removeItem(ADMIN_UNLOCK_KEY);
-                } catch {
-                  // ignore storage restrictions
-                }
-                authClient.signOut();
+                clearAdminToken();
+                onSignOut();
               }}
               aria-label="Sign out"
               className="flex size-9 items-center justify-center rounded-full border border-line text-mauve hover:bg-blush hover:text-berry"

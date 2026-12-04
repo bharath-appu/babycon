@@ -40,10 +40,11 @@ jobs:
           CLOUDINARY_URL: ${{ secrets.CLOUDINARY_URL }}
           CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
         run: |
           node -e '
             const fs = require("fs");
-            const keys = ["DATABASE_URL", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET", "CLOUDINARY_URL", "CLOUDINARY_UPLOAD_PRESET", "ADMIN_PASSWORD"];
+            const keys = ["DATABASE_URL", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET", "CLOUDINARY_URL", "CLOUDINARY_UPLOAD_PRESET", "ADMIN_PASSWORD", "AUTH_SECRET"];
             const secrets = {};
             for (const key of keys) {
               const value = (process.env[key] || "").trim();

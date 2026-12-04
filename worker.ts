@@ -15,6 +15,7 @@ interface Env {
   CLOUDINARY_API_SECRET?: string;
   CLOUDINARY_UPLOAD_PRESET?: string;
   ADMIN_PASSWORD?: string;
+  AUTH_SECRET?: string;
 }
 
 type CloudinaryConfig = {
@@ -24,8 +25,8 @@ type CloudinaryConfig = {
 };
 
 const CATALOG_ID = "default";
-const DEFAULT_ADMIN_PASSWORD = "Ani2508*";
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const ADMIN_TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
 const CATALOG_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=3600";
 
 function catalogCacheKey(request: Request) {
@@ -77,18 +78,86 @@ async function ensureSchema(sql: Sql) {
 }
 
 function adminPassword(env: Env) {
-  return env.ADMIN_PASSWORD?.trim() || DEFAULT_ADMIN_PASSWORD;
+  return env.ADMIN_PASSWORD?.trim() ?? "";
 }
 
-function isAuthorized(request: Request, env: Env) {
-  const given = request.headers.get("x-admin-password") ?? "";
-  const expected = adminPassword(env);
+function timingSafeEqual(given: string, expected: string) {
   if (!given || given.length !== expected.length) return false;
   let diff = 0;
   for (let index = 0; index < expected.length; index += 1) {
     diff |= given.charCodeAt(index) ^ expected.charCodeAt(index);
   }
   return diff === 0;
+}
+
+function adminSigningKey(env: Env) {
+  return env.AUTH_SECRET?.trim() || adminPassword(env);
+}
+
+function base64url(bytes: ArrayBuffer) {
+  const binary = String.fromCharCode(...new Uint8Array(bytes));
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64urlBytes(value: string) {
+  try {
+    const padded = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
+    const binary = atob(padded);
+    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+async function signAdminToken(env: Env) {
+  const secret = adminSigningKey(env);
+  if (!secret) return null;
+  const expiresAt = Date.now() + ADMIN_TOKEN_TTL_MS;
+  const payload = `v1.${expiresAt}`;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return { token: `${payload}.${base64url(signature)}`, expiresAt };
+}
+
+async function verifyAdminToken(token: string, env: Env) {
+  const secret = adminSigningKey(env);
+  if (!secret) return false;
+  const [version, expiresRaw, signature] = token.split(".");
+  if (version !== "v1" || !expiresRaw || !signature) return false;
+  const expiresAt = Number(expiresRaw);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return false;
+  const bytes = base64urlBytes(signature);
+  if (!bytes) return false;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  return crypto.subtle.verify(
+    "HMAC",
+    key,
+    bytes,
+    new TextEncoder().encode(`v1.${expiresRaw}`),
+  );
+}
+
+async function isAuthorized(request: Request, env: Env) {
+  const header = request.headers.get("authorization") ?? "";
+  if (header.toLowerCase().startsWith("bearer ")) {
+    const token = header.slice(7).trim();
+    if (token && (await verifyAdminToken(token, env))) return true;
+  }
+  const given = request.headers.get("x-admin-password") ?? "";
+  const expected = adminPassword(env);
+  return Boolean(expected) && timingSafeEqual(given, expected);
 }
 
 function cloudinaryConfig(env: Env): CloudinaryConfig | null {
@@ -165,7 +234,7 @@ async function handleHealth(env: Env) {
 }
 
 async function handleStorage(request: Request, env: Env) {
-  if (!isAuthorized(request, env)) return json({ error: "Unauthorized" }, 401);
+  if (!(await isAuthorized(request, env))) return json({ error: "Unauthorized" }, 401);
 
   const sql = getSql(env);
   if (!sql) return json({ error: "DATABASE_URL is not configured" }, 503);
@@ -278,8 +347,39 @@ async function handleGetCatalog(request: Request, env: Env, ctx: ExecutionContex
   }
 }
 
+async function handleAdminLogin(request: Request, env: Env) {
+  if (request.method !== "POST") {
+    return json({ error: "Method not allowed" }, 405, { allow: "POST" });
+  }
+
+  const expected = adminPassword(env);
+  if (!expected) return json({ error: "Admin password is not configured." }, 503);
+
+  let payload: { password?: unknown } = {};
+  try {
+    payload = (await request.json()) as { password?: unknown };
+  } catch {
+    return json({ error: "Invalid request." }, 400);
+  }
+
+  const given = typeof payload.password === "string" ? payload.password : "";
+  if (!timingSafeEqual(given, expected)) {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    return json({ error: "Incorrect password." }, 401);
+  }
+
+  const session = await signAdminToken(env);
+  if (!session) return json({ error: "Admin session is not configured." }, 503);
+  return json(session);
+}
+
+async function handleAdminSession(request: Request, env: Env) {
+  if (await isAuthorized(request, env)) return json({ ok: true });
+  return json({ error: "Unauthorized" }, 401);
+}
+
 async function handleSaveCatalog(request: Request, env: Env) {
-  if (!isAuthorized(request, env)) return json({ error: "Unauthorized" }, 401);
+  if (!(await isAuthorized(request, env))) return json({ error: "Unauthorized" }, 401);
 
   const sql = getSql(env);
   if (!sql) return json({ error: "DATABASE_URL is not configured" }, 503);
@@ -323,7 +423,7 @@ async function handleSaveCatalog(request: Request, env: Env) {
 }
 
 async function handleUpload(request: Request, env: Env) {
-  if (!isAuthorized(request, env)) return json({ error: "Unauthorized" }, 401);
+  if (!(await isAuthorized(request, env))) return json({ error: "Unauthorized" }, 401);
 
   const signed = cloudinaryConfig(env);
   const preset = cloudinaryPreset(env);
@@ -404,6 +504,14 @@ export default {
     if (url.pathname === "/api/catalog") {
       if (request.method === "GET") return handleGetCatalog(request, env, ctx);
       return json({ error: "Method not allowed" }, 405, { allow: "GET" });
+    }
+
+    if (url.pathname === "/api/admin/login") {
+      return handleAdminLogin(request, env);
+    }
+
+    if (url.pathname === "/api/admin/session") {
+      return handleAdminSession(request, env);
     }
 
     if (url.pathname === "/api/admin/catalog") {

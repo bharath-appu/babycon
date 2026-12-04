@@ -7,11 +7,6 @@ export type AuthUser = {
   role: "admin" | "customer";
 };
 
-export const ADMIN_CREDENTIALS = {
-  email: "babycon.clothing@gmail.com",
-  password: "Ani2508*",
-};
-
 type Account = AuthUser & { passwordHash: string };
 type Session = { user: AuthUser | null };
 type AuthResult = { error?: { message?: string } };
@@ -80,19 +75,6 @@ export const authClient = {
   signIn: {
     async email({ email, password }: { email: string; password: string }): Promise<AuthResult> {
       const normalized = email.trim().toLowerCase();
-      if (normalized === ADMIN_CREDENTIALS.email) {
-        if (password !== ADMIN_CREDENTIALS.password) {
-          return { error: { message: "Incorrect password for this admin account." } };
-        }
-        setSession({
-          id: "admin-babycon",
-          name: "Babycon Admin",
-          email: normalized,
-          role: "admin",
-        });
-        return {};
-      }
-
       const passwordHash = await hashPassword(password);
       const account = readAccounts().find(
         (item) => item.email === normalized && item.passwordHash === passwordHash,
@@ -114,9 +96,6 @@ export const authClient = {
       name: string;
     }): Promise<AuthResult> {
       const normalized = email.trim().toLowerCase();
-      if (normalized === ADMIN_CREDENTIALS.email) {
-        return { error: { message: "This email is reserved for the store administrator." } };
-      }
       if (readAccounts().some((item) => item.email === normalized)) {
         return { error: { message: "An account with this email already exists." } };
       }
