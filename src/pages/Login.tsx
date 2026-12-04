@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Sparkles } from "lucide-react";
 import { authClient, currentUser, ADMIN_CREDENTIALS } from "../lib/auth-client";
 import { VideoBackdrop } from "../components/VideoBackdrop";
+import { Logo } from "../components/Logo";
 import { assetUrl } from "../lib/assets";
 
 const ADMIN = ADMIN_CREDENTIALS;
@@ -57,9 +58,7 @@ export function Login() {
             className="absolute inset-0 size-full object-cover opacity-30"
           />
           <div className="relative flex h-full flex-col justify-between">
-            <span className="font-display text-2xl font-semibold">
-              babycon<span className="text-rose">.</span>
-            </span>
+            <Logo plaque className="h-9" />
             <div>
               <p className="eyebrow text-rose">Gentle beginnings</p>
               <h2 className="mt-2 text-[30px] leading-tight text-white">

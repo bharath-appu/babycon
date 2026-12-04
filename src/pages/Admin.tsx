@@ -58,6 +58,7 @@ import {
 } from "../lib/catalog-store";
 import type { Banner, Category, Collection, ContactInfo, Faq, Testimonial } from "../types";
 import { Doodle } from "../components/Doodles";
+import { Logo } from "../components/Logo";
 
 type Section =
   | "dashboard"
@@ -254,8 +255,8 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
           className="pointer-events-none absolute right-16 top-1/3 size-40 rounded-full border border-cream/10"
         />
 
-        <Link to="/" className="relative font-display text-3xl font-semibold">
-          babycon<span className="text-rose">.</span>
+        <Link to="/" className="relative inline-flex" aria-label="Babycon home">
+          <Logo plaque className="h-9" />
         </Link>
 
         <div className="relative mt-auto">
@@ -286,11 +287,8 @@ function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
 
       <main className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
         <div className="w-full max-w-[420px]">
-          <Link
-            to="/"
-            className="mb-8 inline-flex font-display text-3xl font-semibold text-plum lg:hidden"
-          >
-            babycon<span className="text-berry">.</span>
+          <Link to="/" className="mb-8 inline-flex lg:hidden" aria-label="Babycon home">
+            <Logo className="h-10" />
           </Link>
 
           <div className="relative overflow-hidden rounded-[28px] border border-line bg-white p-7 shadow-[0_40px_90px_-60px_rgba(46,24,34,0.55)] sm:p-9">
@@ -693,8 +691,8 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
       >
         <div className="flex h-[72px] items-center justify-between border-b border-line px-6">
           <div>
-            <Link to="/" className="font-display text-2xl font-semibold text-plum">
-              babycon<span className="text-berry">.</span>
+            <Link to="/" className="inline-flex" aria-label="Babycon home">
+              <Logo className="h-8" />
             </Link>
             <p className="mt-0.5 text-[9px] uppercase tracking-[0.2em] text-mauve">Studio</p>
           </div>

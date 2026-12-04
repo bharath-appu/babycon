@@ -20,6 +20,7 @@ import type { Category, Collection } from "../types";
 import { useShop } from "../store/shop";
 import { defaultAgeGroups, loadCatalog, useCatalogVersion } from "../lib/catalog-store";
 import { Doodle } from "./Doodles";
+import { Logo } from "./Logo";
 
 const iconClass =
   "relative flex size-9 items-center justify-center rounded-full transition hover:-translate-y-0.5";
@@ -112,9 +113,7 @@ export function Header() {
           </button>
 
           <Link to="/" className="group flex flex-col leading-none">
-            <span className="font-display text-[26px] font-semibold tracking-tight text-plum transition group-hover:text-berry">
-              babycon<span className="text-berry">.</span>
-            </span>
+            <Logo className="h-9 transition group-hover:opacity-85 sm:h-10" />
             <span className="mt-0.5 hidden text-[8px] font-bold uppercase tracking-[0.24em] text-mauve/70 sm:block">
               Gentle beginnings
             </span>
@@ -187,7 +186,7 @@ export function Header() {
             </div>
             <div className="group relative">
               <button className={`${navClass} flex items-center gap-1`}>
-                Baby Clothing <ChevronDown className="size-3.5" />
+                Newborn Clothing <ChevronDown className="size-3.5" />
               </button>
               <div className="invisible absolute left-0 top-full z-50 w-[560px] overflow-hidden rounded-2xl border border-line bg-white p-7 opacity-0 shadow-2xl transition group-hover:visible group-hover:opacity-100">
                 <p className="eyebrow flex items-center gap-1.5 text-cerulean">
@@ -312,7 +311,7 @@ export function Header() {
         >
           <div className="relative flex items-center justify-between overflow-hidden border-b border-line bg-[linear-gradient(135deg,#f6f0ff,#eafff7)] px-5 py-4">
             <div>
-              <span className="font-display text-2xl font-semibold text-plum">babycon.</span>
+              <Logo className="h-9" />
               <span className="mt-0.5 block text-[8px] font-bold uppercase tracking-[0.24em] text-mauve/70">Gentle beginnings</span>
             </div>
             <button

@@ -46,14 +46,14 @@ const heroPromos = [
 ];
 
 const exploreCategories = [
-  { name: "Baby Clothing", href: "/shop", image: "/images/reference/cat-baby-clothing.jpg" },
-  { name: "Diaper & Nappy", href: "/shop?category=muslin-cloths", image: "/images/reference/cat-diaper-nappy.jpg" },
-  { name: "Baby essentials", href: "/shop?category=everyday-essentials", image: "/images/reference/cat-baby-essentials.jpg" },
+  { name: "Newborn Clothing", href: "/shop", image: "/images/reference/cat-baby-clothing.jpg" },
+  { name: "Nappies", href: "/shop?category=muslin-cloths", image: "/images/reference/cat-diaper-nappy.jpg" },
+  { name: "Baby Comfort", href: "/shop?category=everyday-essentials", image: "/images/reference/cat-baby-essentials.jpg" },
   { name: "Baby care", href: "/shop?category=bath-care", image: "/images/reference/cat-baby-care.jpg" },
-  { name: "Hospital kit / Newborn kit", href: "/collections/new-born-essentials", image: "/images/reference/cat-hospital-kit.jpg" },
-  { name: "Baby beddings", href: "/shop?category=blankets-swaddles", image: "/images/reference/cat-baby-bedding.jpg" },
-  { name: "Frock collections", href: "/shop?category=dresses", image: "/images/reference/cat-frocks.jpg" },
-  { name: "Jabla & Shorts Set", href: "/shop?category=sets-combos", image: "/images/reference/cat-jabla-shorts.jpg" },
+  { name: "Newborn kit", href: "/collections/new-born-essentials", image: "/images/reference/cat-hospital-kit.jpg" },
+  { name: "Beddings", href: "/shop?category=blankets-swaddles", image: "/images/reference/cat-baby-bedding.jpg" },
+  { name: "baby Frocks", href: "/shop?category=dresses", image: "/images/reference/cat-frocks.jpg" },
+  { name: "Jabla & Shorts", href: "/shop?category=sets-combos", image: "/images/reference/cat-jabla-shorts.jpg" },
 ];
 
 const highlights = [
