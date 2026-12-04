@@ -54,7 +54,7 @@ export function Contact() {
       href: `tel:${contact.phone.replace(/\s+/g, "")}`,
       icon: Phone,
       external: false,
-      tone: "bg-[#e3f0ff] text-[#1c6fd1]",
+      tone: "bg-blush text-berry",
     },
     {
       label: "Email",
@@ -63,7 +63,7 @@ export function Contact() {
       href: `mailto:${contact.email}`,
       icon: Mail,
       external: false,
-      tone: "bg-[#fff3da] text-[#a86b00]",
+      tone: "bg-[#fff0d9] text-plum",
     },
     {
       label: "Visit",
@@ -72,7 +72,7 @@ export function Contact() {
       href: `https://maps.google.com/?q=${encodeURIComponent(contact.address)}`,
       icon: MapPin,
       external: true,
-      tone: "bg-[#efe8ff] text-[#6449a4]",
+      tone: "bg-rose text-plum",
     },
   ];
 
@@ -109,7 +109,7 @@ export function Contact() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f2fbf7,#ffffff)]">
+      <section className="relative overflow-hidden border-b border-line bg-[linear-gradient(180deg,#f8c8dc,#ffffff)]">
         <Doodle name="heart" className="doodle-float right-6 top-8 size-8 opacity-80 sm:right-16 sm:size-12" />
         <Doodle name="star" className="right-24 top-24 hidden size-6 sm:block" />
         <div className="container-x py-10 sm:py-14">
@@ -206,7 +206,7 @@ export function Contact() {
             ) : null}
           </div>
 
-          <div className="rounded-[2rem] border border-line bg-white p-5 shadow-[0_26px_70px_-58px_rgba(23,30,69,0.5)] sm:p-7">
+          <div className="rounded-[2rem] border border-line bg-white p-5 shadow-[0_26px_70px_-58px_rgba(81,64,71,0.35)] sm:p-7">
             <h2 className="text-[22px] text-navy sm:text-[26px]">Send a message</h2>
             <p className="mt-1.5 text-sm text-mauve">
               Fill in the details and we&apos;ll open your email app with everything ready to send.
@@ -277,7 +277,7 @@ export function Contact() {
                 us and we&apos;ll help.
               </p>
             </div>
-            <div className="divide-y divide-line rounded-2xl border border-line bg-white px-5 shadow-[0_24px_60px_-52px_rgba(23,30,69,0.5)]">
+            <div className="divide-y divide-line rounded-2xl border border-line bg-white px-5 shadow-[0_24px_60px_-52px_rgba(81,64,71,0.35)]">
               {faqs.slice(0, 6).map((faq) => (
                 <details key={faq.id} className="group py-4">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-navy">

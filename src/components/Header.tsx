@@ -9,7 +9,6 @@ import {
   Mail,
   Menu,
   Search,
-  Settings2,
   ShoppingBag,
   Sparkles,
   User,
@@ -23,7 +22,7 @@ import { Doodle } from "./Doodles";
 import { Logo } from "./Logo";
 
 const iconClass =
-  "relative flex size-9 items-center justify-center rounded-full transition hover:-translate-y-0.5";
+  "relative flex size-9 shrink-0 items-center justify-center rounded-full transition hover:-translate-y-0.5";
 
 const navClass =
   "rounded-full px-3.5 py-2 text-[12.5px] font-semibold text-navy/80 transition hover:bg-blush hover:text-berry";
@@ -36,21 +35,21 @@ const fallbackSentences = [
 ];
 
 const mobileLinks = [
-  { label: "Home", to: "/", icon: Home, hint: "Back to the beginning", tone: "bg-[#efe8ff] text-[#6449a4]" },
-  { label: "Shop by Age", to: "/#shop-by-age", icon: Sparkles, hint: "Find their perfect fit", tone: "bg-[#ffe9f2] text-[#d6336c]" },
-  { label: "Categories", to: "/shop", icon: LayoutGrid, hint: "Browse every little edit", tone: "bg-[#e2f6ef] text-[#0b6b58]" },
-  { label: "Account", to: "/account", icon: User, hint: "Orders and details", tone: "bg-[#e3f0ff] text-[#1c6fd1]" },
-  { label: "Wishlist", to: "/wishlist", icon: Heart, hint: "Your saved favourites", tone: "bg-[#ffe7e9] text-[#e13b52]" },
-  { label: "Contact Us", to: "/contact", icon: Mail, hint: "We're happy to help", tone: "bg-[#fff3da] text-[#a86b00]" },
+  { label: "Home", to: "/", icon: Home, hint: "Back to the beginning", tone: "bg-blush text-berry" },
+  { label: "Shop by Age", to: "/#shop-by-age", icon: Sparkles, hint: "Find their perfect fit", tone: "bg-blush text-berry" },
+  { label: "Categories", to: "/shop", icon: LayoutGrid, hint: "Browse every little edit", tone: "bg-[#fff0d9] text-plum" },
+  { label: "Account", to: "/account", icon: User, hint: "Orders and details", tone: "bg-[#fff0d9] text-plum" },
+  { label: "Wishlist", to: "/wishlist", icon: Heart, hint: "Your saved favourites", tone: "bg-blush text-berry" },
+  { label: "Contact Us", to: "/contact", icon: Mail, hint: "We're happy to help", tone: "bg-rose text-plum" },
 ];
 
 const chipTones = [
-  "bg-[#6449a4]",
-  "bg-[#d6336c]",
-  "bg-[#0b6b58]",
-  "bg-[#1c6fd1]",
-  "bg-[#d99a06]",
-  "bg-[#e0417a]",
+  "bg-blush",
+  "bg-rose",
+  "bg-berry",
+  "bg-[#fff0d9]",
+  "bg-[#9e4a66]",
+  "bg-plum",
 ];
 
 export function Header() {
@@ -68,7 +67,9 @@ export function Header() {
 
   useEffect(() => {
     api<Category[]>("/api/categories").then(setCategories).catch(() => undefined);
-    api<Collection[]>("/api/collections").then(setCollections).catch(() => undefined);
+    api<Collection[]>("/api/collections")
+      .then((items) => setCollections(items.filter((item) => item.slug !== "special-offers")))
+      .catch(() => undefined);
     loadCatalog()
       .then((catalog) => {
         setAgeGroups(catalog.ageGroups ?? defaultAgeGroups);
@@ -116,10 +117,10 @@ export function Header() {
         </div>
       </div>
 
-      <div className="border-b border-line bg-white/95 shadow-[0_16px_40px_-40px_rgba(23,30,69,0.55)] backdrop-blur-xl">
+      <div className="border-b border-line bg-white/95 shadow-[0_16px_40px_-40px_rgba(81,64,71,0.35)] backdrop-blur-xl">
         <div className="container-x flex h-16 items-center gap-2 sm:h-[72px]">
           <button
-            className="flex size-9 items-center justify-center rounded-full bg-blush text-berry transition hover:bg-berry hover:text-white lg:hidden"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blush text-berry transition hover:-translate-y-0.5 hover:bg-berry hover:text-white lg:hidden"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
           >
@@ -171,7 +172,7 @@ export function Header() {
                     </div>
                     <div>
                       <p className="eyebrow flex items-center gap-1.5 text-cerulean">
-                        <Heart className="size-3.5 text-[#d6336c]" /> Collections
+                        <Heart className="size-3.5 text-berry" /> Collections
                       </p>
                       <ul className="mt-4 space-y-1.5">
                         {collections.slice(0, 6).map((collection, index) => (
@@ -204,7 +205,7 @@ export function Header() {
               </button>
               <div className="invisible absolute left-0 top-full z-50 w-[560px] overflow-hidden rounded-2xl border border-line bg-white p-7 opacity-0 shadow-2xl transition group-hover:visible group-hover:opacity-100">
                 <p className="eyebrow flex items-center gap-1.5 text-cerulean">
-                  <LayoutGrid className="size-3.5 text-[#0b6b58]" /> Shop by clothing
+                  <LayoutGrid className="size-3.5 text-berry" /> Shop by clothing
                 </p>
                 <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5">
                   {categories.map((category, index) => (
@@ -235,7 +236,7 @@ export function Header() {
 
           <div className="ml-auto flex items-center gap-0.5">
             <button
-              className={`${iconClass} bg-[#efe8ff] text-[#6449a4] hover:bg-[#6449a4] hover:text-white`}
+              className={`${iconClass} bg-blush text-berry hover:bg-berry hover:text-white`}
               onClick={() => setSearchOpen((value) => !value)}
               aria-label="Search"
             >
@@ -243,43 +244,35 @@ export function Header() {
             </button>
             <Link
               to="/account"
-              className={`${iconClass} hidden bg-[#e3f0ff] text-[#1c6fd1] hover:bg-[#1c6fd1] hover:text-white sm:flex`}
+              className={`${iconClass} hidden bg-blush text-berry hover:bg-berry hover:text-white sm:flex`}
               aria-label="Account"
             >
               <User className="size-[18px]" />
             </Link>
             <Link
               to="/wishlist"
-              className={`${iconClass} hidden bg-[#ffe7e9] text-[#e13b52] hover:bg-[#e13b52] hover:text-white sm:flex`}
+              className={`${iconClass} bg-blush text-berry hover:bg-berry hover:text-white`}
               aria-label="Wishlist"
             >
               <Heart className="size-[18px]" />
               {wishlist.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#e13b52] text-[9px] font-bold text-white ring-2 ring-white">
+                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-berry text-[9px] font-bold text-white ring-2 ring-white">
                   {wishlist.length}
                 </span>
               )}
             </Link>
             <button
-              className={`${iconClass} bg-[#fff3da] text-[#a86b00] hover:bg-[#a86b00] hover:text-white`}
+              className={`${iconClass} bg-blush text-berry hover:bg-berry hover:text-white`}
               onClick={() => setDrawerOpen(true)}
               aria-label="Open bag"
             >
               <ShoppingBag className="size-[18px]" />
               {count > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#a86b00] text-[9px] font-bold text-white ring-2 ring-white">
+                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-berry text-[9px] font-bold text-white ring-2 ring-white">
                   {count}
                 </span>
               )}
             </button>
-            <Link
-              to="/admin"
-              className={`${iconClass} hidden bg-[#e2f6ef] text-[#0b6b58] hover:bg-[#0b6b58] hover:text-white lg:flex`}
-              aria-label="Admin studio"
-              title="Admin studio"
-            >
-              <Settings2 className="size-[18px]" />
-            </Link>
           </div>
         </div>
 
@@ -323,7 +316,7 @@ export function Header() {
             open ? "translate-x-0" : "-translate-x-full"
           }`}
         >
-          <div className="relative flex items-center justify-between overflow-hidden border-b border-line bg-[linear-gradient(135deg,#f6f0ff,#eafff7)] px-5 py-4">
+          <div className="relative flex items-center justify-between overflow-hidden border-b border-line bg-[linear-gradient(135deg,#f8c8dc,#fff1f5)] px-5 py-4">
             <div>
               <Logo className="h-9" />
               <span className="mt-0.5 block text-[8px] font-bold uppercase tracking-[0.24em] text-mauve/70">Gentle beginnings</span>
@@ -367,7 +360,7 @@ export function Header() {
                         <span className="block text-[11px] text-mauve">{hint}</span>
                       </span>
                       {label === "Wishlist" && wishlist.length > 0 ? (
-                        <span className="rounded-full bg-[#e13b52] px-2 py-0.5 text-[10px] font-bold text-white">
+                        <span className="rounded-full bg-berry px-2 py-0.5 text-[10px] font-bold text-white">
                           {wishlist.length}
                         </span>
                       ) : null}
@@ -377,7 +370,7 @@ export function Header() {
                 ))}
               </ul>
             </nav>
-            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(135deg,#fff3da,#ffe7e9)] px-4 py-3">
+            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(135deg,#f8c8dc,#fff0d9)] px-4 py-3">
               <span className="text-2xl" aria-hidden>
                 🎁
               </span>

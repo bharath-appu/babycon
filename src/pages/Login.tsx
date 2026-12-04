@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Sparkles } from "lucide-react";
-import { authClient, currentUser, ADMIN_CREDENTIALS } from "../lib/auth-client";
+import { Eye, EyeOff } from "lucide-react";
+import { authClient } from "../lib/auth-client";
 import { VideoBackdrop } from "../components/VideoBackdrop";
 import { Logo } from "../components/Logo";
 import { assetUrl } from "../lib/assets";
-
-const ADMIN = ADMIN_CREDENTIALS;
 
 function normalizeEmail(value: string) {
   return value.trim().toLowerCase();
@@ -16,8 +14,8 @@ export function Login() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(ADMIN.email);
-  const [password, setPassword] = useState(ADMIN.password);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -39,7 +37,7 @@ export function Login() {
         setError(result.error.message ?? "Could not sign in.");
         return;
       }
-      navigate(currentUser()?.role === "admin" ? "/admin" : "/account");
+      navigate("/account");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not sign in.");
     } finally {
@@ -141,26 +139,6 @@ export function Login() {
               {busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}
             </button>
           </form>
-
-          <div className="mt-4 rounded-xl border border-dashed border-cerulean/40 bg-cerulean/5 p-3">
-            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-cerulean">
-              <Sparkles className="size-3.5" /> Admin access
-            </p>
-            <p className="mt-1 text-[11px] text-navy/75">
-              {ADMIN.email} · password <span className="font-semibold">{ADMIN.password}</span>
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setEmail(ADMIN.email);
-                setPassword(ADMIN.password);
-              }}
-              className="mt-1.5 text-[11px] font-bold text-berry underline"
-            >
-              Fill admin credentials
-            </button>
-          </div>
 
           <p className="mt-4 text-center text-[11px] text-mauve">
             <Link to="/" className="hover:text-berry">

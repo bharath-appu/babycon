@@ -27,7 +27,7 @@ export function Logo({ className = "h-10", plaque = false, plaqueClassName = "" 
 
   return (
     <span
-      className={`inline-flex items-center rounded-2xl bg-[#faf9f5] px-3.5 py-2.5 shadow-[0_10px_30px_-18px_rgba(61,23,38,0.55)] ${plaqueClassName}`}
+      className={`inline-flex items-center rounded-2xl bg-[#fff1f5] px-3.5 py-2.5 shadow-[0_10px_30px_-18px_rgba(81,64,71,0.4)] ${plaqueClassName}`}
     >
       {image}
     </span>

@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, X } from "lucide-react";
-import { ADMIN_CREDENTIALS, authClient } from "../../lib/auth-client";
+import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck, X } from "lucide-react";
+import { adminLogin } from "../../lib/admin-session";
 import { Doodle } from "../../components/Doodles";
 import { Logo } from "../../components/Logo";
 
 const MAX_LOGIN_ATTEMPTS = 3;
 const LOGIN_LOCK_MS = 5 * 60 * 1000;
 const LOGIN_GUARD_KEY = "babycon.admin.login-guard";
-export const ADMIN_UNLOCK_KEY = "babycon.admin.unlocked";
 
 type LoginGuard = { attempts: number; lockedUntil: number };
 
@@ -27,7 +26,6 @@ function readLoginGuard(): LoginGuard {
 }
 
 export function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -73,10 +71,9 @@ export function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
     setBusy(true);
     setError("");
 
-    const normalized = email.trim().toLowerCase();
-    const valid = normalized === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password;
+    const result = await adminLogin(password);
 
-    if (!valid) {
+    if (!result.ok) {
       const attempts = guard.attempts + 1;
       if (attempts >= MAX_LOGIN_ATTEMPTS) {
         saveGuard({ attempts: MAX_LOGIN_ATTEMPTS, lockedUntil: Date.now() + LOGIN_LOCK_MS });
@@ -85,20 +82,16 @@ export function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
       } else {
         saveGuard({ attempts, lockedUntil: 0 });
         const left = MAX_LOGIN_ATTEMPTS - attempts;
-        setError(`Incorrect email or password. ${left} attempt${left === 1 ? "" : "s"} left.`);
+        setError(
+          `${result.error ?? "Incorrect password."} ${left} attempt${left === 1 ? "" : "s"} left.`,
+        );
       }
       setBusy(false);
       return;
     }
 
-    const result = await authClient.signIn.email({ email: normalized, password });
-    if (result.error) {
-      setError(result.error.message ?? "Could not sign in.");
-      setBusy(false);
-      return;
-    }
-
     saveGuard({ attempts: 0, lockedUntil: 0 });
+    setPassword("");
     onUnlocked();
     setBusy(false);
   }
@@ -154,23 +147,6 @@ export function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
             <p className="mt-1 text-sm text-mauve">Sign in to manage the Babycon storefront.</p>
 
             <form onSubmit={submit} className="mt-7 space-y-4">
-              <label className="block text-xs font-semibold text-navy/70">
-                Email address
-                <div className="relative mt-1.5">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6449a4]" />
-                  <input
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    className="field h-11 w-full pl-10"
-                    type="email"
-                    autoComplete="username"
-                    placeholder="Enter admin email"
-                    disabled={locked || busy}
-                    required
-                  />
-                </div>
-              </label>
-
               <label className="block text-xs font-semibold text-navy/70">
                 Password
                 <div className="relative mt-1.5">

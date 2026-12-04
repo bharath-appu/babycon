@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { ADMIN_UNLOCK_KEY, AdminGate } from "./admin/AdminGate";
+import { AdminGate } from "./admin/AdminGate";
 import { AgesSection, OverviewSection, SentencesSection } from "./admin/BasicsSections";
 import {
   BannersSection,
@@ -30,7 +30,7 @@ import { ProductsSection } from "./admin/ProductsSection";
 import { OrdersSection } from "./admin/OrdersSection";
 import { TrashSection } from "./admin/TrashSection";
 import { readOrders, writeOrders } from "./admin/shared";
-import { authClient } from "../lib/auth-client";
+import { adminSessionValid, clearAdminToken } from "../lib/admin-session";
 import { assetUrl } from "../lib/assets";
 import {
   TRASH_TTL_MS,
@@ -75,35 +75,53 @@ const sections: { key: Section; label: string; icon: typeof LayoutDashboard; hin
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export function Admin() {
-  const { data: session } = authClient.useSession();
-  const user = session.user;
-  const [unlocked, setUnlocked] = useState(() => {
-    try {
-      return sessionStorage.getItem(ADMIN_UNLOCK_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [state, setState] = useState<"checking" | "locked" | "unlocked">("checking");
 
-  if (!user || user.role !== "admin" || !unlocked) {
+  useEffect(() => {
+    let active = true;
+    adminSessionValid().then((valid) => {
+      if (active) setState(valid ? "unlocked" : "locked");
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex, nofollow";
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, []);
+
+  if (state === "checking") {
     return (
-      <AdminGate
-        onUnlocked={() => {
-          try {
-            sessionStorage.setItem(ADMIN_UNLOCK_KEY, "1");
-          } catch {
-            // ignore storage restrictions
-          }
-          setUnlocked(true);
-        }}
-      />
+      <div className="flex min-h-screen items-center justify-center bg-sand">
+        <span className="size-6 animate-spin rounded-full border-2 border-blush border-t-berry" />
+      </div>
     );
   }
 
-  return <AdminConsole user={user} />;
+  if (state === "locked") {
+    return <AdminGate onUnlocked={() => setState("unlocked")} />;
+  }
+
+  return (
+    <AdminConsole
+      user={{ name: "Babycon Admin", email: "Store administrator" }}
+      onSignOut={() => setState("locked")}
+    />
+  );
 }
 
-function AdminConsole({ user }: { user: { email: string; name: string } }) {
+function AdminConsole({
+  user,
+  onSignOut,
+}: {
+  user: { email: string; name: string };
+  onSignOut: () => void;
+}) {
   const [section, setSection] = useState<Section>("overview");
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -378,12 +396,8 @@ function AdminConsole({ user }: { user: { email: string; name: string } }) {
             </Link>
             <button
               onClick={() => {
-                try {
-                  sessionStorage.removeItem(ADMIN_UNLOCK_KEY);
-                } catch {
-                  // ignore storage restrictions
-                }
-                authClient.signOut();
+                clearAdminToken();
+                onSignOut();
               }}
               className="btn btn-primary h-9 flex-1 text-[10px]"
             >

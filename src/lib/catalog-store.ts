@@ -9,7 +9,7 @@ import type {
   InstagramFeedItem,
   Testimonial,
 } from "../types";
-import { ADMIN_CREDENTIALS } from "./auth-client";
+import { adminAuthHeaders } from "./admin-session";
 
 export type CatalogProduct = {
   id: string;
@@ -379,7 +379,7 @@ async function publishCatalog(catalog: CatalogData): Promise<{ ok: boolean; stat
       method: "PUT",
       headers: {
         "content-type": "application/json",
-        "x-admin-password": ADMIN_CREDENTIALS.password,
+        ...adminAuthHeaders(),
       },
       body: JSON.stringify({ catalog }),
     });
@@ -607,7 +607,7 @@ export async function uploadMedia(file: File): Promise<string> {
     form.append("file", file, file.name || "upload");
     const response = await fetch("/api/upload", {
       method: "POST",
-      headers: { "x-admin-password": ADMIN_CREDENTIALS.password },
+      headers: adminAuthHeaders(),
       body: form,
     });
     const type = response.headers.get("content-type") ?? "";

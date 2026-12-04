@@ -13,7 +13,7 @@ export function ProductCard({ product }: { product: ProductCardType }) {
 
   return (
     <article className="group relative flex flex-col">
-      <div className="relative aspect-square overflow-hidden rounded-2xl bg-sand transition duration-500 group-hover:shadow-[0_24px_50px_-34px_rgba(23,30,69,0.45)]">
+      <div className="relative aspect-square overflow-hidden rounded-2xl bg-sand transition duration-500 group-hover:shadow-[0_24px_50px_-34px_rgba(81,64,71,0.38)]">
         <Link to={href} className="absolute inset-0 z-[1]" aria-label={`View ${product.name}`}>
           {product.images[0] ? (
             <img

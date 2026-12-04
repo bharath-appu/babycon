@@ -27,11 +27,11 @@ const paths: Record<DoodleName, ReactNode> = {
 };
 
 const fills: Record<DoodleName, string> = {
-  star: "#f7c948",
-  heart: "#ff8fab",
-  sparkle: "#8fddc0",
-  cloud: "#b9dcff",
-  smile: "#ffd166",
+  star: "#efa3bd",
+  heart: "#efa3bd",
+  sparkle: "#f8c8dc",
+  cloud: "#f8c8dc",
+  smile: "#efa3bd",
   squiggle: "none",
 };
 
@@ -49,7 +49,7 @@ export function Doodle({
     <span className={`doodle ${className}`} aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
       {title ? <span className="sr-only">{title}</span> : null}
       <svg viewBox="0 0 24 24" focusable="false">
-        <g fill={fills[name]} stroke={name === "squiggle" ? "#6449a4" : "none"} strokeWidth="2.2" strokeLinecap="round">
+        <g fill={fills[name]} stroke={name === "squiggle" ? "#b85c7a" : "none"} strokeWidth="2.2" strokeLinecap="round">
           {paths[name]}
         </g>
       </svg>
