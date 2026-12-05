@@ -113,24 +113,31 @@ function embedUrl(rawUrl: string): string | null {
     const parsed = new URL(url);
     const host = parsed.hostname.replace(/^www\./, "");
     if (host === "youtube.com" || host === "m.youtube.com") {
-      if (parsed.pathname.startsWith("/embed/")) return url;
+      if (parsed.pathname.startsWith("/embed/")) {
+        const u = new URL(url);
+        u.searchParams.set("autoplay", "1");
+        u.searchParams.set("mute", "1");
+        u.searchParams.set("loop", "1");
+        u.searchParams.set("playsinline", "1");
+        return u.toString();
+      }
       const id = parsed.searchParams.get("v");
-      if (id) return `https://www.youtube.com/embed/${id}`;
+      if (id) return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&playsinline=1&rel=0`;
       const shorts = parsed.pathname.match(/^\/shorts\/([^/?]+)/);
-      if (shorts) return `https://www.youtube.com/embed/${shorts[1]}`;
+      if (shorts) return `https://www.youtube.com/embed/${shorts[1]}?autoplay=1&mute=1&loop=1&playlist=${shorts[1]}&playsinline=1&rel=0`;
     }
     if (host === "youtu.be") {
       const id = parsed.pathname.replace(/^\//, "");
-      if (id) return `https://www.youtube.com/embed/${id}`;
+      if (id) return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&playsinline=1&rel=0`;
     }
     if (host === "vimeo.com") {
       const id = parsed.pathname.replace(/^\//, "");
-      if (id) return `https://player.vimeo.com/video/${id}`;
+      if (id) return `https://player.vimeo.com/video/${id}?autoplay=1&muted=1&loop=1&autopause=0&playsinline=1`;
     }
     if (host === "instagram.com") {
-      if (parsed.pathname.includes("/embed")) return url;
       const match = parsed.pathname.match(/\/(reel|p|tv)\/([^/?]+)/);
-      if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed`;
+      if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed/captioned/`;
+      if (parsed.pathname.includes("/embed")) return url;
     }
   } catch {
     return null;
@@ -141,8 +148,8 @@ function embedUrl(rawUrl: string): string | null {
 function InstagramEmbed({ item }: { item: InstagramFeedItem }) {
   const src = embedUrl(item.url);
   return (
-    <figure className="overflow-hidden rounded-2xl border border-line bg-white">
-      <div className="aspect-video w-full bg-blush">
+    <figure className="shrink-0 w-[220px] sm:w-[260px] overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+      <div className="aspect-[9/16] w-full bg-blush">
         {src ? (
           <iframe
             src={src}
@@ -164,7 +171,7 @@ function InstagramEmbed({ item }: { item: InstagramFeedItem }) {
           </a>
         )}
       </div>
-      {item.caption ? <figcaption className="p-3 text-[12px] text-mauve">{item.caption}</figcaption> : null}
+      {item.caption ? <figcaption className="p-2 text-[11px] text-mauve line-clamp-2">{item.caption}</figcaption> : null}
     </figure>
   );
 }
@@ -421,37 +428,6 @@ export function Home() {
         </div>
       </section>
 
-      {/* Clickable promo banner */}
-      <section className="container-x pb-12">
-        <Link
-          to={heroBanner.ctaHref?.includes("special-offers") ? "/shop" : heroBanner.ctaHref || "/collections/new-born-essentials"}
-          className="group relative block overflow-hidden rounded-[20px] bg-plum"
-        >
-          <span className="relative block aspect-[16/10] sm:aspect-[16/7]">
-            <img
-              src={assetUrl(heroBanner.image || "/images/banners/story.jpg")}
-              alt={heroBanner.headline || "Babycon newborn kits"}
-              loading="lazy"
-              className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <span className="absolute inset-0 bg-[linear-gradient(95deg,rgba(81,64,71,0.82),rgba(81,64,71,0.28)_58%,transparent)]" />
-            <span className="absolute inset-0 flex flex-col justify-center p-6 sm:p-10">
-              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose">
-                {heroBanner.eyebrow || "Newborn hospital kits"}
-              </span>
-              <span className="mt-2 block max-w-md font-display text-[26px] font-semibold leading-tight text-white sm:text-[36px]">
-                {heroBanner.headline || "Ready to go home, bundled with love."}
-              </span>
-              <span className="mt-2 hidden max-w-sm text-sm text-white/80 sm:block">
-                {heroBanner.body || "Everything you need for the first tiny days, packed in one gentle kit."}
-              </span>
-              <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-[40px] bg-white px-5 py-2.5 text-[12px] font-bold uppercase tracking-[0.1em] text-plum transition group-hover:bg-blush">
-                {heroBanner.ctaLabel || "Shop kits"} <ArrowRight className="size-4" />
-              </span>
-            </span>
-          </span>
-        </Link>
-      </section>
 
       {/* Store highlights */}
       {top.length ? (
@@ -544,10 +520,12 @@ export function Home() {
           <h2 className="mt-3 text-[26px] text-plum sm:text-[34px]">Insta @babycon</h2>
           <p className="mt-1 text-sm text-mauve">Follow our little world of soft things</p>
           {instagramFeed.length ? (
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {instagramFeed.map((item) => (
-                <InstagramEmbed key={item.id} item={item} />
-              ))}
+            <div className="mt-6 overflow-hidden">
+              <div className="insta-marquee flex w-max gap-4">
+                {[...instagramFeed, ...instagramFeed].map((item, index) => (
+                  <InstagramEmbed key={`${item.id}-${index}`} item={item} />
+                ))}
+              </div>
             </div>
           ) : (
             <div className="mt-6 grid grid-cols-3 gap-2.5 sm:grid-cols-6">

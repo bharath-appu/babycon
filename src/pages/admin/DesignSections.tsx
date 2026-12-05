@@ -81,7 +81,7 @@ export function BannersSection({
   return (
     <Panel
       title="Banner frames"
-      subtitle="The three moving hero banners on the home page. Upload a desktop and a mobile frame for each."
+      subtitle="The moving hero banners on the home page. Upload one image and it will be used for both desktop and mobile."
       action={
         <button type="button" onClick={addBanner} className="btn btn-primary h-9 px-4 text-[11px]">
           <Plus className="size-3.5" /> Add banner
@@ -186,9 +186,29 @@ function BannerCard({
         </AdminField>
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <ImageUploader label="Desktop frame" value={draft.image ? [draft.image] : []} onChange={(next) => setDraft({ ...draft, image: next[0] ?? null })} upload={upload} displayUrl={displayUrl} multiple={false} compact />
-        <ImageUploader label="Mobile frame" value={draft.mobileImage ? [draft.mobileImage] : []} onChange={(next) => setDraft({ ...draft, mobileImage: next[0] ?? null })} upload={upload} displayUrl={displayUrl} multiple={false} compact hint="Optional 4:5 mobile crop. Falls back to the desktop frame." />
+      <div className="mt-3">
+        <ImageUploader
+          label="Banner image (desktop & mobile)"
+          value={draft.image ? [draft.image] : []}
+          onChange={(next) => {
+            const url = next[0] ?? null;
+            setDraft({ ...draft, image: url, mobileImage: url });
+          }}
+          upload={upload}
+          displayUrl={displayUrl}
+          multiple={false}
+          compact
+          hint="One image is used for both desktop and mobile automatically. Use the trash icon on the image to remove it."
+        />
+        {draft.image ? (
+          <button
+            type="button"
+            onClick={() => setDraft({ ...draft, image: null, mobileImage: null })}
+            className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-berry hover:underline"
+          >
+            <Trash2 className="size-3.5" /> Remove image
+          </button>
+        ) : null}
       </div>
 
       <div className="mt-3 flex justify-end">

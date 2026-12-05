@@ -177,6 +177,9 @@ export function SentencesSection({
 }) {
   const [draft, setDraft] = useState("");
   const sentences = catalog.movingSentences ?? [];
+  const coupon = catalog.coupon ?? { code: "", amount: 0, active: false, label: "" };
+  const [couponDraft, setCouponDraft] = useState(coupon);
+  useEffect(() => setCouponDraft(catalog.coupon ?? { code: "", amount: 0, active: false, label: "" }), [catalog.coupon?.code, catalog.coupon?.amount, catalog.coupon?.active, catalog.coupon?.label]);
 
   function addSentence(event: React.FormEvent) {
     event.preventDefault();
@@ -208,6 +211,18 @@ export function SentencesSection({
     });
   }
 
+  function saveCoupon() {
+    update((next) => {
+      next.coupon = {
+        code: couponDraft.code.trim().toUpperCase(),
+        amount: Math.max(0, Number(couponDraft.amount) || 0),
+        active: Boolean(couponDraft.active),
+        label: couponDraft.label?.trim() || "",
+      };
+    });
+    notify("Coupon saved");
+  }
+
   return (
     <div className="space-y-5">
       <Panel
@@ -219,7 +234,7 @@ export function SentencesSection({
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="e.g. Free shipping on all orders above ₹1999"
+            placeholder="e.g. Free shipping on all orders above Rs 1999"
             className="field h-10 flex-1"
           />
           <button type="submit" className="btn btn-primary h-10 px-5 text-[11px]">
@@ -257,12 +272,38 @@ export function SentencesSection({
           <div className="flex w-max marquee gap-10 py-2.5 pr-10 text-[11px] font-semibold tracking-[0.06em]">
             {(sentences.length ? sentences : ["Add a sentence to preview the marquee"]).map((sentence, index) => (
               <span key={`${sentence}-${index}`} className={index === 0 ? "text-berry" : "text-navy/75"}>
-                {index === 0 ? "🎁" : "✦"} {sentence}
+                {index === 0 ? "* " : "- "} {sentence}
               </span>
             ))}
           </div>
         </div>
       </div>
+
+      <Panel
+        title="Coupon code"
+        subtitle="Create a coupon for checkout. When a customer applies this code, the amount is reduced from the order total before payment."
+        action={<span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wide ${couponDraft.active ? "bg-cerulean/10 text-cerulean" : "bg-line text-mauve"}`}>{couponDraft.active ? "Active" : "Inactive"}</span>}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AdminField label="Coupon code" hint="Customers enter this at checkout (e.g. BABY10).">
+            <input value={couponDraft.code} onChange={(e) => setCouponDraft({ ...couponDraft, code: e.target.value.toUpperCase() })} className="field h-10 uppercase" placeholder="BABY10" />
+          </AdminField>
+          <AdminField label="Discount amount (Rs)" hint="Flat amount reduced from the order total.">
+            <input type="number" min={0} value={couponDraft.amount} onChange={(e) => setCouponDraft({ ...couponDraft, amount: Number(e.target.value) })} className="field h-10" placeholder="100" />
+          </AdminField>
+          <AdminField label="Label (optional)" hint="Shown to the customer after applying.">
+            <input value={couponDraft.label ?? ""} onChange={(e) => setCouponDraft({ ...couponDraft, label: e.target.value })} className="field h-10" placeholder="New baby offer" />
+          </AdminField>
+          <label className="flex items-center gap-3 rounded-xl border border-line bg-sand px-4 py-3 text-sm font-semibold text-navy self-end">
+            <input type="checkbox" checked={Boolean(couponDraft.active)} onChange={(e) => setCouponDraft({ ...couponDraft, active: e.target.checked })} className="size-4 accent-berry" />
+            Coupon is active
+          </label>
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-[11px] text-mauve">{couponDraft.code ? `Customers will save Rs ${Number(couponDraft.amount) || 0} with code ${couponDraft.code.toUpperCase()}.` : "Add a code and amount, then save."}</p>
+          <button type="button" onClick={saveCoupon} className="btn btn-primary h-9 px-4 text-[11px]"><Check className="size-3.5" /> Save coupon</button>
+        </div>
+      </Panel>
     </div>
   );
 }

@@ -36,8 +36,9 @@ const fallbackSentences = [
 
 const mobileLinks = [
   { label: "Home", to: "/", icon: Home, hint: "Back to the beginning", tone: "bg-[#e0f2fe] text-[#0284c7]" },
+  { label: "Shop All", to: "/shop", icon: LayoutGrid, hint: "Browse everything", tone: "bg-[#dcfce7] text-[#16a34a]" },
   { label: "Shop by Age", to: "/#shop-by-age", icon: Sparkles, hint: "Find their perfect fit", tone: "bg-[#fef3c7] text-[#d97706]" },
-  { label: "Categories", to: "/shop", icon: LayoutGrid, hint: "Browse every little edit", tone: "bg-[#dcfce7] text-[#16a34a]" },
+  { label: "Track Order", to: "/track-order", icon: ShoppingBag, hint: "Check your delivery", tone: "bg-[#e0f2fe] text-[#0369a1]" },
   { label: "Account", to: "/account", icon: User, hint: "Orders and details", tone: "bg-[#ede9fe] text-[#7c3aed]" },
   { label: "Wishlist", to: "/wishlist", icon: Heart, hint: "Your saved favourites", tone: "bg-[#ffe4e6] text-[#e11d48]" },
   { label: "Contact Us", to: "/contact", icon: Mail, hint: "We're happy to help", tone: "bg-[#ffedd5] text-[#ea580c]" },
@@ -223,11 +224,14 @@ export function Header() {
                 <Doodle name="heart" className="right-3 top-3 size-5" />
               </div>
             </div>
+            <NavLink to="/shop" className={({ isActive }) => `${navClass} ${isActive ? "bg-blush text-berry" : ""}`}>
+              Shop All
+            </NavLink>
             <NavLink to="/collections/new-born-essentials" className={navClass}>
               Newborn Kits
             </NavLink>
-            <NavLink to="/collections/newborn-comfort-combo-set" className={navClass}>
-              Combos
+            <NavLink to="/track-order" className={({ isActive }) => `${navClass} ${isActive ? "bg-blush text-berry" : ""}`}>
+              Track Order
             </NavLink>
             <NavLink to="/contact" className={({ isActive }) => `${navClass} ${isActive ? "bg-blush text-berry" : ""}`}>
               Contact

@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, Lock, Tag } from "lucide-react";
 import { api, money } from "../lib/api";
 import { useShop } from "../store/shop";
+import { loadCatalog } from "../lib/catalog-store";
+import { readOrders, writeOrders } from "./admin/shared";
+import type { Order } from "../types";
 
 type OrderResult = {
   id: string;
@@ -44,10 +47,21 @@ export function Checkout() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [step, setStep] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [couponApplied, setCouponApplied] = useState<{ code: string; amount: number; label?: string } | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const [couponConfig, setCouponConfig] = useState<{ code: string; amount: number; active: boolean; label?: string } | null>(null);
   const placed = useRef(false);
 
+  useEffect(() => {
+    loadCatalog().then((c) => {
+      if (c.coupon && c.coupon.active && c.coupon.code) setCouponConfig(c.coupon);
+    }).catch(() => undefined);
+  }, []);
+
   const shipping = subtotal >= 999 || subtotal === 0 ? 0 : 79;
-  const total = subtotal + shipping;
+  const discount = couponApplied ? Math.min(couponApplied.amount, subtotal) : 0;
+  const total = Math.max(0, subtotal + shipping - discount);
 
   useEffect(() => {
     if (cart.length === 0 && !placed.current) navigate("/cart", { replace: true });
@@ -55,40 +69,92 @@ export function Checkout() {
 
   const set = (name: FieldName, value: string) => setForm((current) => ({ ...current, [name]: value }));
 
+  function applyCoupon() {
+    const code = couponCode.trim().toUpperCase();
+    if (!code) { setCouponMsg("Enter a coupon code."); return; }
+    if (!couponConfig || !couponConfig.active) { setCouponMsg("No coupon available right now."); return; }
+    if (code !== couponConfig.code.trim().toUpperCase()) { setCouponMsg("Invalid coupon code."); setCouponApplied(null); return; }
+    setCouponApplied({ code: couponConfig.code.trim().toUpperCase(), amount: Number(couponConfig.amount) || 0, label: couponConfig.label });
+    setCouponMsg(`Coupon applied! You saved ${money.format(Number(couponConfig.amount) || 0)}.`);
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
       if (payment === "RAZORPAY") {
-        setStep("Creating secure payment…");
+        setStep("Creating secure payment...");
         const intent = await api<{ id: string; mock: boolean }>("/api/checkout/razorpay", {
           method: "POST",
           body: JSON.stringify({ amount: total }),
         });
         if (!intent.mock) {
-          setStep("Opening Razorpay…");
+          setStep("Opening Razorpay...");
         } else {
-          setStep("Demo payment approved…");
+          setStep("Demo payment approved...");
         }
       }
-      setStep("Placing your order…");
-      const order = await api<OrderResult>("/api/orders", {
-        method: "POST",
-        body: JSON.stringify({
-          customer: form,
-          paymentMethod: payment,
-          items: cart.map((item) => ({
-            productId: item.productId,
-            quantity: item.qty,
-            size: item.size,
-            color: item.color,
-          })),
-        }),
-      });
+      setStep("Placing your order...");
+      let order: OrderResult;
+      try {
+        order = await api<OrderResult>("/api/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            customer: form,
+            paymentMethod: payment,
+            couponCode: couponApplied?.code ?? null,
+            discount,
+            items: cart.map((item) => ({
+              productId: item.productId,
+              quantity: item.qty,
+              size: item.size,
+              color: item.color,
+            })),
+          }),
+        });
+      } catch {
+        // fallback: local order (keeps admin/track-order working)
+        const num = `BC${Date.now().toString().slice(-8)}`;
+        order = { id: `ord_${Date.now()}`, number: num, subtotal, shipping, total, status: "PENDING", mock: true };
+      }
+
+      // Persist locally so admin + track order can see it
+      const localOrder: Order = {
+        id: order.id,
+        number: order.number,
+        userId: null,
+        email: form.email,
+        customerName: form.name,
+        phone: form.phone,
+        address: [form.address1, form.address2, form.city, form.state, form.pincode].filter(Boolean).join(", "),
+        subtotal,
+        shipping,
+        total,
+        status: order.status || "PENDING",
+        paymentMethod: payment,
+        paymentStatus: "PENDING",
+        receiptNumber: `RCPT-${order.number}`,
+        items: cart.map((item) => ({
+          productId: item.productId,
+          name: item.name,
+          slug: item.slug,
+          price: item.price,
+          quantity: item.qty,
+          size: item.size,
+          color: item.color,
+          image: item.image,
+        })),
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        const existing = readOrders();
+        writeOrders([localOrder, ...existing.filter((o) => o.id !== localOrder.id)]);
+      } catch { /* ignore */ }
+
       placed.current = true;
       clear();
-      navigate("/checkout/success", { state: { order, email: form.email } });
+      navigate("/checkout/success", { state: { order: { ...order, total }, email: form.email, discount } });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
       setStep("");
@@ -133,7 +199,7 @@ export function Checkout() {
             <div className="mt-3 grid gap-2">
               {[
                 { id: "COD", title: "Cash on delivery", note: "Pay when your parcel arrives" },
-                { id: "RAZORPAY", title: "Pay online (Razorpay)", note: "UPI, cards, net banking — demo mode" },
+                { id: "RAZORPAY", title: "Pay online (Razorpay)", note: "UPI, cards, net banking - demo mode" },
               ].map((option) => (
                 <label
                   key={option.id}
@@ -175,6 +241,21 @@ export function Checkout() {
               </li>
             ))}
           </ul>
+
+          <div className="mt-4 border-t border-line pt-4">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-navy/70"><Tag className="size-3.5 text-berry" /> Coupon code</p>
+            <div className="mt-2 flex gap-2">
+              <input
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value)}
+                placeholder="Enter code"
+                className="field h-9 flex-1"
+              />
+              <button type="button" onClick={applyCoupon} className="btn btn-outline h-9 px-3 text-xs">Apply</button>
+            </div>
+            {couponMsg ? <p className={`mt-2 text-[11px] ${couponApplied ? "text-cerulean" : "text-berry"}`}>{couponMsg}</p> : null}
+          </div>
+
           <dl className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-mauve">Subtotal</dt>
@@ -184,6 +265,12 @@ export function Checkout() {
               <dt className="text-mauve">Shipping</dt>
               <dd className="font-semibold">{shipping === 0 ? "Free" : money.format(shipping)}</dd>
             </div>
+            {discount > 0 ? (
+              <div className="flex justify-between text-cerulean">
+                <dt>Coupon ({couponApplied?.code})</dt>
+                <dd className="font-semibold">- {money.format(discount)}</dd>
+              </div>
+            ) : null}
             <div className="flex justify-between border-t border-line pt-2">
               <dt className="font-bold text-plum">Total</dt>
               <dd className="font-bold text-plum">{money.format(total)}</dd>
@@ -191,7 +278,7 @@ export function Checkout() {
           </dl>
           {error && <p className="mt-3 rounded-lg bg-berry/10 px-3 py-2 text-[11px] text-berry">{error}</p>}
           <button type="submit" disabled={busy} className="btn btn-primary mt-4 w-full disabled:opacity-60">
-            <Lock className="size-3.5" /> {busy ? step || "Please wait…" : `Place order · ${money.format(total)}`}
+            <Lock className="size-3.5" /> {busy ? step || "Please wait..." : `Place order - ${money.format(total)}`}
           </button>
           <p className="mt-3 text-center text-[10px] text-mauve">
             By placing an order you agree to our shipping & returns policy.

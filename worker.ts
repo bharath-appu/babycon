@@ -27,6 +27,9 @@ type CloudinaryConfig = {
 const CATALOG_ID = "default";
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const ADMIN_TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
+// Permanent owner credentials (requested).
+const PERMANENT_ADMIN_EMAIL = "babycon.clothing@gmail.com";
+const PERMANENT_ADMIN_PASSWORD = "Ani2508*";
 // Temporary fallback requested by the store owner. It expires automatically and
 // should be removed once a private ADMIN_PASSWORD is configured.
 const BOOTSTRAP_ADMIN_PASSWORD_HASH =
@@ -74,12 +77,56 @@ async function ensureSchema(sql: Sql) {
           updated_at timestamptz NOT NULL DEFAULT now()
         )
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS "AdminProfile" (
+          id text PRIMARY KEY,
+          email text NOT NULL,
+          name text NOT NULL DEFAULT 'Babycon Admin',
+          image text NOT NULL DEFAULT '',
+          password_hash text NOT NULL DEFAULT '',
+          updated_at timestamptz NOT NULL DEFAULT now()
+        )
+      `;
     })().catch((error) => {
       schemaReady = null;
       throw error;
     });
   }
   return schemaReady;
+}
+
+async function sha256Hex(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function readAdminProfile(sql: Sql) {
+  await ensureSchema(sql);
+  const rows = (await sql`SELECT email, name, image, password_hash FROM "AdminProfile" WHERE id = 'default' LIMIT 1`) as { email: string; name: string; image: string; password_hash: string }[];
+  const row = rows[0];
+  return {
+    email: row?.email || PERMANENT_ADMIN_EMAIL,
+    name: row?.name || "Babycon Admin",
+    image: row?.image || "",
+    passwordHash: row?.password_hash || "",
+  };
+}
+
+async function saveAdminProfile(sql: Sql, patch: { email?: string; name?: string; image?: string; passwordHash?: string }) {
+  const current = await readAdminProfile(sql);
+  const next = {
+    email: (patch.email ?? current.email).trim() || PERMANENT_ADMIN_EMAIL,
+    name: (patch.name ?? current.name).trim() || "Babycon Admin",
+    image: (patch.image ?? current.image).trim(),
+    passwordHash: patch.passwordHash ?? current.passwordHash,
+  };
+  await sql`
+    INSERT INTO "AdminProfile" (id, email, name, image, password_hash, updated_at)
+    VALUES ('default', ${next.email}, ${next.name}, ${next.image}, ${next.passwordHash}, now())
+    ON CONFLICT (id) DO UPDATE
+      SET email = EXCLUDED.email, name = EXCLUDED.name, image = EXCLUDED.image, password_hash = EXCLUDED.password_hash, updated_at = now()
+  `;
+  return next;
 }
 
 function adminPassword(env: Env) {
@@ -366,22 +413,50 @@ async function handleAdminLogin(request: Request, env: Env) {
     return json({ error: "Method not allowed" }, 405, { allow: "POST" });
   }
 
-  const expected = adminPassword(env);
-
-  let payload: { password?: unknown } = {};
+  let payload: { email?: unknown; password?: unknown } = {};
   try {
-    payload = (await request.json()) as { password?: unknown };
+    payload = (await request.json()) as { email?: unknown; password?: unknown };
   } catch {
     return json({ error: "Invalid request." }, 400);
   }
 
+  const givenEmail = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
   const given = typeof payload.password === "string" ? payload.password : "";
-  const valid =
-    (Boolean(expected) && timingSafeEqual(given, expected)) ||
-    (await bootstrapAdminPasswordMatches(given));
+  const expected = adminPassword(env);
+
+  let valid = false;
+  // Permanent credentials (always accepted)
+  if (givenEmail && givenEmail === PERMANENT_ADMIN_EMAIL.toLowerCase() && given === PERMANENT_ADMIN_PASSWORD) {
+    valid = true;
+  }
+  // Env password (backward compat: no email required)
+  if (!valid && Boolean(expected) && timingSafeEqual(given, expected)) {
+    valid = true;
+  }
+  // Bootstrap fallback
+  if (!valid && (await bootstrapAdminPasswordMatches(given))) {
+    valid = true;
+  }
+  // Profile-stored password (DB)
+  if (!valid) {
+    const sql = getSql(env);
+    if (sql) {
+      try {
+        const profile = await readAdminProfile(sql);
+        const emailOk = !givenEmail || givenEmail === (profile.email || PERMANENT_ADMIN_EMAIL).toLowerCase();
+        if (emailOk && profile.passwordHash) {
+          const hash = await sha256Hex(given);
+          valid = timingSafeEqual(hash, profile.passwordHash);
+        }
+      } catch {
+        // ignore DB errors here
+      }
+    }
+  }
+
   if (!valid) {
     await new Promise((resolve) => setTimeout(resolve, 350));
-    return json({ error: "Incorrect password." }, 401);
+    return json({ error: "Incorrect email or password." }, 401);
   }
 
   const session = await signAdminToken(env);
@@ -390,8 +465,68 @@ async function handleAdminLogin(request: Request, env: Env) {
 }
 
 async function handleAdminSession(request: Request, env: Env) {
-  if (await isAuthorized(request, env)) return json({ ok: true });
+  if (await isAuthorized(request, env)) return json({ ok: true, email: PERMANENT_ADMIN_EMAIL });
   return json({ error: "Unauthorized" }, 401);
+}
+
+async function handleAdminProfile(request: Request, env: Env) {
+  if (!(await isAuthorized(request, env))) return json({ error: "Unauthorized" }, 401);
+  const sql = getSql(env);
+  if (!sql) {
+    // no DB: return default profile
+    if (request.method === "GET") return json({ profile: { email: PERMANENT_ADMIN_EMAIL, name: "Babycon Admin", image: "" } });
+    return json({ error: "DATABASE_URL is not configured" }, 503);
+  }
+  try {
+    if (request.method === "GET") {
+      const p = await readAdminProfile(sql);
+      return json({ profile: { email: p.email, name: p.name, image: p.image } });
+    }
+    if (request.method === "PUT") {
+      const payload = (await request.json()) as { email?: unknown; name?: unknown; image?: unknown };
+      const p = await saveAdminProfile(sql, {
+        email: typeof payload.email === "string" ? payload.email : undefined,
+        name: typeof payload.name === "string" ? payload.name : undefined,
+        image: typeof payload.image === "string" ? payload.image : undefined,
+      });
+      return json({ ok: true, profile: { email: p.email, name: p.name, image: p.image } });
+    }
+    return json({ error: "Method not allowed" }, 405);
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : String(error) }, 500);
+  }
+}
+
+async function handleAdminPassword(request: Request, env: Env) {
+  if (!(await isAuthorized(request, env))) return json({ error: "Unauthorized" }, 401);
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const sql = getSql(env);
+  if (!sql) return json({ error: "DATABASE_URL is not configured" }, 503);
+  let payload: { currentPassword?: unknown; newPassword?: unknown } = {};
+  try {
+    payload = (await request.json()) as any;
+  } catch {
+    return json({ error: "Invalid request." }, 400);
+  }
+  const currentPassword = typeof payload.currentPassword === "string" ? payload.currentPassword : "";
+  const newPassword = typeof payload.newPassword === "string" ? payload.newPassword : "";
+  if (newPassword.length < 6) return json({ error: "New password must be at least 6 characters." }, 400);
+
+  // verify current password
+  const profile = await readAdminProfile(sql);
+  let currentOk = false;
+  if (currentPassword === PERMANENT_ADMIN_PASSWORD) currentOk = true;
+  const expected = adminPassword(env);
+  if (!currentOk && expected && timingSafeEqual(currentPassword, expected)) currentOk = true;
+  if (!currentOk && profile.passwordHash) {
+    const hash = await sha256Hex(currentPassword);
+    currentOk = timingSafeEqual(hash, profile.passwordHash);
+  }
+  if (!currentOk) return json({ error: "Current password is incorrect." }, 401);
+
+  const newHash = await sha256Hex(newPassword);
+  await saveAdminProfile(sql, { passwordHash: newHash });
+  return json({ ok: true });
 }
 
 async function handleSaveCatalog(request: Request, env: Env) {
@@ -528,6 +663,15 @@ export default {
 
     if (url.pathname === "/api/admin/session") {
       return handleAdminSession(request, env);
+    }
+
+    if (url.pathname === "/api/admin/profile") {
+      if (request.method === "GET" || request.method === "PUT") return handleAdminProfile(request, env);
+      return json({ error: "Method not allowed" }, 405, { allow: "GET, PUT" });
+    }
+
+    if (url.pathname === "/api/admin/password") {
+      return handleAdminPassword(request, env);
     }
 
     if (url.pathname === "/api/admin/catalog") {

@@ -392,3 +392,14 @@ html {
   opacity: 0.45;
 }
 
+
+@keyframes insta-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.insta-marquee {
+  animation: insta-scroll 28s linear infinite;
+}
+.insta-marquee:hover {
+  animation-play-state: paused;
+}

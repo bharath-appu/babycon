@@ -72,24 +72,28 @@ export function toEmbedUrl(rawUrl: string): string | null {
     const parsed = new URL(url);
     const host = parsed.hostname.replace(/^www\./, "");
     if (host === "youtube.com" || host === "m.youtube.com") {
-      if (parsed.pathname.startsWith("/embed/")) return url;
+      if (parsed.pathname.startsWith("/embed/")) {
+        const u = new URL(url);
+        u.searchParams.set("autoplay", "1"); u.searchParams.set("mute", "1"); u.searchParams.set("playsinline", "1"); u.searchParams.set("loop", "1");
+        return u.toString();
+      }
       const id = parsed.searchParams.get("v");
-      if (id) return `https://www.youtube.com/embed/${id}`;
+      if (id) return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${id}&rel=0`;
       const shorts = parsed.pathname.match(/^\/shorts\/([^/?]+)/);
-      if (shorts) return `https://www.youtube.com/embed/${shorts[1]}`;
+      if (shorts) return `https://www.youtube.com/embed/${shorts[1]}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${shorts[1]}&rel=0`;
     }
     if (host === "youtu.be") {
       const id = parsed.pathname.replace(/^\//, "");
-      if (id) return `https://www.youtube.com/embed/${id}`;
+      if (id) return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${id}&rel=0`;
     }
     if (host === "vimeo.com") {
       const id = parsed.pathname.replace(/^\//, "");
-      if (id) return `https://player.vimeo.com/video/${id}`;
+      if (id) return `https://player.vimeo.com/video/${id}?autoplay=1&muted=1&loop=1&autopause=0&playsinline=1`;
     }
     if (host === "instagram.com") {
-      if (parsed.pathname.includes("/embed")) return url;
       const match = parsed.pathname.match(/\/(reel|p|tv)\/([^/?]+)/);
-      if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed`;
+      if (match) return `https://www.instagram.com/${match[1]}/${match[2]}/embed/captioned/`;
+      if (parsed.pathname.includes("/embed")) return url;
     }
   } catch {
     return null;
@@ -114,7 +118,7 @@ export function writeOrders(orders: Order[]) {
   window.dispatchEvent(new Event("babycon:orders"));
 }
 
-export function printReceipt(order: Order) {
+function buildReceiptHtml(order: Order, autoPrint = false) {
   const items = order.items ?? [];
   const rows = items
     .map(
@@ -126,7 +130,7 @@ export function printReceipt(order: Order) {
       </tr>`,
     )
     .join("");
-  const html = `<!doctype html>
+  return `<!doctype html>
 <html><head><meta charset="utf-8" /><title>Receipt ${escapeHtml(order.receiptNumber ?? order.number)}</title>
 <style>
   * { box-sizing: border-box; }
@@ -147,21 +151,38 @@ export function printReceipt(order: Order) {
 <body><div class="sheet">
   <div class="brand">Babycon</div>
   <h1>Payment receipt</h1>
-  <p class="muted" style="margin:6px 0 0">Receipt ${escapeHtml(order.receiptNumber ?? "-")} · Order ${escapeHtml(order.number)}</p>
+  <p class="muted" style="margin:6px 0 0">Receipt ${escapeHtml(order.receiptNumber ?? "-")} &bull; Order ${escapeHtml(order.number)}</p>
   <div class="grid">
-    <div><strong>Billed to</strong><br />${escapeHtml(order.customerName ?? "Customer")}<br />${escapeHtml(order.email)}<br />${escapeHtml(order.phone ?? "")}</div>
-    <div><strong>Details</strong><br />${escapeHtml(formatDate(order.createdAt))}<br />Payment: ${escapeHtml(order.paymentMethod)}<br />Status: ${escapeHtml(order.paymentStatus ?? "PENDING")}</div>
+    <div><strong>Billed to</strong><br />${escapeHtml(order.customerName ?? "Customer")}<br />${escapeHtml(order.email)}<br />${escapeHtml(order.phone ?? "")}<br /><span class="muted">${escapeHtml(order.address ?? "")}</span></div>
+    <div><strong>Details</strong><br />${escapeHtml(formatDate(order.createdAt))}<br />Payment: ${escapeHtml(order.paymentMethod)}<br />Status: ${escapeHtml(order.paymentStatus ?? "PENDING")}<br />Delivery: ${escapeHtml(order.status ?? "PENDING")}</div>
   </div>
   <table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead>
   <tbody>${rows || `<tr><td colspan="4" class="muted">No line items stored for this order.</td></tr>`}</tbody></table>
   <div class="total"><span>Total paid</span><span>${money.format(Number(order.total) || 0)}</span></div>
-  <p class="foot">Thank you for shopping with Babycon · babycon.clothing@gmail.com</p>
-</div><script>window.print()</script></body></html>`;
+  <p class="foot">Thank you for shopping with Babycon &bull; babycon.clothing@gmail.com</p>
+</div>${autoPrint ? "<script>window.print()</script>" : ""}</body></html>`;
+}
+
+export function printReceipt(order: Order) {
+  const html = buildReceiptHtml(order, true);
   const receipt = window.open("", "_blank", "width=760,height=900");
   if (!receipt) return;
   receipt.document.open();
   receipt.document.write(html);
   receipt.document.close();
+}
+
+export function downloadReceipt(order: Order) {
+  const html = buildReceiptHtml(order, false);
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `receipt-${(order.receiptNumber ?? order.number).replace(/[^a-z0-9-_]+/gi, "-")}.html`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 function escapeHtml(value: string | number | null | undefined) {

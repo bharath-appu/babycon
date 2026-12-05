@@ -24,12 +24,12 @@ export function clearAdminToken() {
   }
 }
 
-export async function adminLogin(password: string): Promise<{ ok: boolean; error?: string }> {
+export async function adminLogin(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
   try {
     const response = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ email, password }),
     });
     const payload = (await response.json().catch(() => null)) as
       | { token?: string; error?: string }

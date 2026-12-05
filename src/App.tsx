@@ -15,6 +15,7 @@ const Login = lazy(() => import("./pages/Login").then((module) => ({ default: mo
 const Account = lazy(() => import("./pages/Account").then((module) => ({ default: module.Account })));
 const Wishlist = lazy(() => import("./pages/Wishlist").then((module) => ({ default: module.Wishlist })));
 const Search = lazy(() => import("./pages/Search").then((module) => ({ default: module.Search })));
+const TrackOrder = lazy(() => import("./pages/TrackOrder").then((module) => ({ default: module.TrackOrder })));
 const Admin = lazy(() => import("./pages/Admin").then((module) => ({ default: module.Admin })));
 
 function RouteFallback() {
@@ -61,6 +62,7 @@ export function App() {
               <Route path="account" element={<Account />} />
               <Route path="wishlist" element={<Wishlist />} />
               <Route path="search" element={<Search />} />
+              <Route path="track-order" element={<TrackOrder />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

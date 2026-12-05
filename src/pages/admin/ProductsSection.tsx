@@ -455,35 +455,21 @@ function ProductEditor({
 
         <div className="space-y-3">
           <ImageUploader
-            label="Bulk image upload"
+            label="Product images"
             value={product.images.map((image) => image.url)}
             onChange={(next) => set("images", next.map((url, index) => ({ url, altText: product.images[index]?.altText ?? product.name })))}
             upload={upload}
             displayUrl={displayUrl}
             multiple
-            hint="Select many images at once. Every image type is accepted and uploads run in parallel."
+            hint="Upload one or many images at once. Every image type is accepted. The first image is the cover."
           />
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-            <ImageUploader
-              label="Single image upload"
-              value={[]}
-              onChange={(next) => {
-                if (next[0]) set("images", [...product.images, { url: next[0], altText: product.name }]);
-              }}
-              upload={upload}
-              displayUrl={displayUrl}
-              multiple={false}
-              compact
-              hint="Upload one image at a time — it is appended to the gallery."
-            />
-            <div className="rounded-2xl border border-line bg-sand p-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-navy/70">Add image URL</p>
-              <div className="mt-2 flex gap-2">
-                <input value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="/images/products/..." className="field h-9" />
-                <button type="button" onClick={addImageUrl} className="btn btn-outline h-9 px-3 text-[10px]">Add</button>
-              </div>
-              <p className="mt-2 text-[10px] text-mauve">The first image is used as the product cover.</p>
+          <div className="rounded-2xl border border-line bg-sand p-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-navy/70">Add image by URL (optional)</p>
+            <div className="mt-2 flex gap-2">
+              <input value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="/images/products/... or https://..." className="field h-9 flex-1" />
+              <button type="button" onClick={addImageUrl} className="btn btn-outline h-9 px-3 text-[10px]">Add URL</button>
             </div>
+            <p className="mt-2 text-[10px] text-mauve">Paste a link or use the uploader above — both work.</p>
           </div>
         </div>
 

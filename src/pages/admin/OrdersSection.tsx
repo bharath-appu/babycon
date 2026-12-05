@@ -4,6 +4,7 @@ import {
   ChevronUp,
   Clock,
   CreditCard,
+  Download,
   Printer,
   Receipt,
   RefreshCw,
@@ -12,7 +13,7 @@ import {
   User,
 } from "lucide-react";
 import type { Order } from "../../types";
-import { Panel, formatDate, money, printReceipt, writeOrders } from "./shared";
+import { Panel, downloadReceipt, formatDate, money, printReceipt, writeOrders } from "./shared";
 
 const statuses = ["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"];
 const paymentStatuses: NonNullable<Order["paymentStatus"]>[] = ["PENDING", "PAID", "REFUNDED"];
@@ -122,6 +123,9 @@ export function OrdersSection({
                       <button type="button" onClick={() => printReceipt(order)} aria-label={`Print receipt for ${order.number}`} className="rounded-lg border border-line bg-white p-1.5 text-cerulean hover:bg-blush">
                         <Printer className="size-3.5" />
                       </button>
+                      <button type="button" onClick={() => downloadReceipt(order)} aria-label={`Download receipt for ${order.number}`} className="rounded-lg border border-line bg-white p-1.5 text-plum hover:bg-blush">
+                        <Download className="size-3.5" />
+                      </button>
                       <button type="button" onClick={() => setOpenId(open ? null : order.id)} aria-label={open ? "Hide order details" : "Show order details"} className="rounded-lg border border-line bg-white p-1.5 text-navy hover:bg-blush">
                         {open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
                       </button>
@@ -195,6 +199,9 @@ export function OrdersSection({
                         <div className="flex items-center gap-2">
                           <span className="text-mauve">Total</span>
                           <strong className="text-base text-plum">{money.format(Number(order.total) || 0)}</strong>
+                          <button type="button" onClick={() => downloadReceipt(order)} className="btn btn-outline h-8 px-3 text-[10px]">
+                            <Download className="size-3" /> Download receipt
+                          </button>
                           <button type="button" onClick={() => printReceipt(order)} className="btn btn-cerulean h-8 px-3 text-[10px]">
                             <Printer className="size-3" /> Print receipt
                           </button>

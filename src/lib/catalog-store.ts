@@ -79,6 +79,13 @@ export type TrashItem = {
   data: unknown;
 };
 
+export type Coupon = {
+  code: string;
+  amount: number;
+  active: boolean;
+  label?: string;
+};
+
 export type CatalogData = {
   products: CatalogProduct[];
   categories: Category[];
@@ -91,6 +98,7 @@ export type CatalogData = {
   ageGroups: AgeGroup[];
   ageImages: string[];
   movingSentences: string[];
+  coupon?: Coupon | null;
   instagramFeed: InstagramFeedItem[];
   contact: ContactInfo;
   trash: TrashItem[];
@@ -256,6 +264,7 @@ function baseData(): CatalogData {
     ageGroups: defaultAgeGroups.map((group) => ({ ...group })),
     ageImages: [...defaultAgeImages],
     movingSentences: [...defaultMovingSentences],
+    coupon: null,
     instagramFeed: [],
     contact: { ...defaultContact },
     trash: [],
@@ -320,6 +329,14 @@ function normalizeCatalog(parsed: Partial<CatalogData>): CatalogData {
       Array.isArray(parsed.movingSentences) && parsed.movingSentences.length
         ? parsed.movingSentences.filter((item): item is string => typeof item === "string")
         : defaults.movingSentences,
+    coupon: parsed.coupon && typeof parsed.coupon === "object"
+      ? {
+          code: String((parsed.coupon as Coupon).code || "").trim(),
+          amount: Number((parsed.coupon as Coupon).amount || 0),
+          active: Boolean((parsed.coupon as Coupon).active),
+          label: String((parsed.coupon as Coupon).label || ""),
+        }
+      : defaults.coupon ?? null,
     instagramFeed: normalizeInstagram(parsed.instagramFeed),
     contact: { ...defaults.contact, ...(parsed.contact ?? {}) },
     trash: Array.isArray(parsed.trash) ? parsed.trash : [],

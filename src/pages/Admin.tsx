@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   Sparkles,
   Trash2,
+  User,
   X,
 } from "lucide-react";
 import { AdminGate } from "./admin/AdminGate";
@@ -30,7 +31,7 @@ import { ProductsSection } from "./admin/ProductsSection";
 import { OrdersSection } from "./admin/OrdersSection";
 import { TrashSection } from "./admin/TrashSection";
 import { readOrders, writeOrders } from "./admin/shared";
-import { adminSessionValid, clearAdminToken } from "../lib/admin-session";
+import { adminAuthHeaders, adminSessionValid, clearAdminToken } from "../lib/admin-session";
 import { assetUrl } from "../lib/assets";
 import {
   TRASH_TTL_MS,
@@ -57,6 +58,7 @@ type Section =
   | "instagram"
   | "orders"
   | "contact"
+  | "profile"
   | "trash";
 
 const sections: { key: Section; label: string; icon: typeof LayoutDashboard; hint: string }[] = [
@@ -69,6 +71,7 @@ const sections: { key: Section; label: string; icon: typeof LayoutDashboard; hin
   { key: "instagram", label: "Instagram feed", icon: AtSign, hint: "Video embeds" },
   { key: "orders", label: "Orders & payments", icon: ShoppingBag, hint: "Receipts & status" },
   { key: "contact", label: "Contact us", icon: Mail, hint: "Store contact details" },
+  { key: "profile", label: "Profile", icon: User, hint: "Email, password & image" },
   { key: "trash", label: "Recently deleted", icon: Trash2, hint: "48-hour trash" },
 ];
 
@@ -333,6 +336,8 @@ function AdminConsole({
         return <OrdersSection orders={orders} setOrders={setOrders} notify={notify} trashOrder={trashOrder} />;
       case "contact":
         return <ContactSection catalog={catalog} update={update} notify={notify} />;
+      case "profile":
+        return <ProfileSection upload={upload} displayUrl={displayUrl} notify={notify} />;
       case "trash":
         return <TrashSection items={catalog.trash ?? []} onRestore={restoreTrash} onDelete={deleteForever} onEmpty={emptyTrash} />;
       default:
@@ -516,6 +521,120 @@ function StudioLoader() {
       {Array.from({ length: 4 }).map((_, index) => (
         <div key={index} className="h-32 animate-pulse rounded-2xl bg-white" />
       ))}
+    </div>
+  );
+}
+
+function ProfileSection({ upload, displayUrl, notify }: { upload: (file: File) => Promise<string>; displayUrl: (url: string) => string; notify: (m: string) => void }) {
+  const [profile, setProfile] = useState({ name: "Babycon Admin", email: "babycon.clothing@gmail.com", image: "" });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
+  const [pwMsg, setPwMsg] = useState("");
+  const [pwErr, setPwErr] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/profile", { headers: { ...adminAuthHeaders() } });
+        const data = await res.json().catch(() => null) as any;
+        if (data?.profile) setProfile({ name: data.profile.name || "Babycon Admin", email: data.profile.email || "babycon.clothing@gmail.com", image: data.profile.image || "" });
+      } catch { /* ignore */ }
+      setLoading(false);
+    })();
+  }, []);
+
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/profile", { method: "PUT", headers: { "content-type": "application/json", ...adminAuthHeaders() }, body: JSON.stringify(profile) });
+      const data = await res.json().catch(() => null) as any;
+      if (!res.ok) throw new Error(data?.error || "Could not save profile");
+      if (data?.profile) setProfile({ name: data.profile.name || profile.name, email: data.profile.email || profile.email, image: data.profile.image || "" });
+      notify("Profile saved");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not save profile");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwErr(""); setPwMsg("");
+    if (pw.next.length < 6) { setPwErr("New password must be at least 6 characters."); return; }
+    if (pw.next !== pw.confirm) { setPwErr("New passwords do not match."); return; }
+    try {
+      const res = await fetch("/api/admin/password", { method: "POST", headers: { "content-type": "application/json", ...adminAuthHeaders() }, body: JSON.stringify({ currentPassword: pw.current, newPassword: pw.next }) });
+      const data = await res.json().catch(() => null) as any;
+      if (!res.ok) throw new Error(data?.error || "Could not change password");
+      setPw({ current: "", next: "", confirm: "" });
+      setPwMsg("Password updated successfully.");
+      notify("Password updated");
+    } catch (err) {
+      setPwErr(err instanceof Error ? err.message : "Could not change password");
+    }
+  }
+
+  async function onImage(file: File) {
+    const url = await upload(file);
+    setProfile((p) => ({ ...p, image: url }));
+    return url;
+  }
+
+  if (loading) return <div className="rounded-2xl border border-line bg-white p-6 text-sm text-mauve">Loading profile...</div>;
+
+  return (
+    <div className="space-y-5">
+      <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_50px_-45px_rgba(23,30,69,0.6)]">
+        <h2 className="text-xl font-semibold text-plum">Profile</h2>
+        <p className="mt-1 text-xs text-mauve">Manage your admin profile, email and photo.</p>
+        <form onSubmit={saveProfile} className="mt-5 grid gap-4 sm:grid-cols-[120px_1fr]">
+          <div>
+            <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border border-line bg-sand">
+              {profile.image ? <img src={displayUrl(profile.image)} alt="Profile" className="size-full object-cover" /> : <User className="size-8 text-mauve" />}
+            </div>
+            <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-berry hover:underline">
+              <ImageIcon className="size-3.5" /> Change photo
+              <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { await onImage(f); notify('Image uploaded (save profile to keep it)'); } catch { notify('Image upload failed'); } } }} />
+            </label>
+            {profile.image ? <button type="button" onClick={() => setProfile(p => ({...p, image: ""}))} className="mt-2 block text-[11px] font-semibold text-mauve hover:text-berry">Remove photo</button> : null}
+          </div>
+          <div className="grid gap-3">
+            <label className="block text-[11px] font-semibold text-navy/70">Name
+              <input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="field mt-1.5 h-10 w-full" />
+            </label>
+            <label className="block text-[11px] font-semibold text-navy/70">Email
+              <input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} className="field mt-1.5 h-10 w-full" />
+            </label>
+            <div className="flex justify-end">
+              <button type="submit" disabled={saving} className="btn btn-primary h-9 px-4 text-[11px] disabled:opacity-60"><Check className="size-3.5" /> {saving ? "Saving..." : "Save profile"}</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_50px_-45px_rgba(23,30,69,0.6)]">
+        <h2 className="text-xl font-semibold text-plum">Change password</h2>
+        <p className="mt-1 text-xs text-mauve">Use your current password, then set a new one. The permanent owner login also remains available.</p>
+        <form onSubmit={changePassword} className="mt-5 grid max-w-lg gap-3">
+          <label className="block text-[11px] font-semibold text-navy/70">Current password
+            <input type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} className="field mt-1.5 h-10 w-full" required />
+          </label>
+          <label className="block text-[11px] font-semibold text-navy/70">New password
+            <input type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} className="field mt-1.5 h-10 w-full" required />
+          </label>
+          <label className="block text-[11px] font-semibold text-navy/70">Confirm new password
+            <input type="password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} className="field mt-1.5 h-10 w-full" required />
+          </label>
+          {pwErr ? <p className="rounded-lg bg-berry/10 px-3 py-2 text-[11px] text-berry">{pwErr}</p> : null}
+          {pwMsg ? <p className="rounded-lg bg-cerulean/10 px-3 py-2 text-[11px] text-cerulean">{pwMsg}</p> : null}
+          <div className="flex justify-end">
+            <button type="submit" className="btn btn-primary h-9 px-4 text-[11px]">Update password</button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }
