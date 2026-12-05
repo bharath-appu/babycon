@@ -147,7 +147,7 @@ export function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
             <h2 className="mt-4 font-display text-[30px] leading-tight text-plum">Admin login</h2>
             <p className="mt-1 text-sm text-mauve">Sign in to manage the Babycon storefront.</p>
 
-            <form onSubmit={submit} className="mt-7 space-y-4">
+            <form onSubmit={submit} className="mt-7 space-y-4" autoComplete="off">
               <label className="block text-xs font-semibold text-navy/70">
                 Email
                 <div className="relative mt-1.5">
@@ -157,8 +157,9 @@ export function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
                     onChange={(event) => setEmail(event.target.value)}
                     className="field h-11 w-full pl-10"
                     type="email"
-                    autoComplete="email"
-                    placeholder="babycon.clothing@gmail.com"
+                    name="babycon-admin-email"
+                    autoComplete="off"
+                    placeholder="Enter your email"
                     disabled={locked || busy}
                     required
                   />
@@ -174,7 +175,8 @@ export function AdminGate({ onUnlocked }: { onUnlocked: () => void }) {
                     onChange={(event) => setPassword(event.target.value)}
                     className="field h-11 w-full pl-10 pr-11"
                     type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
+                    name="babycon-admin-password"
+                    autoComplete="new-password"
                     placeholder="Enter your password"
                     disabled={locked || busy}
                     required

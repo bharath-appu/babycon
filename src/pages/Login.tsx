@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { authClient } from "../lib/auth-client";
-import { VideoBackdrop } from "../components/VideoBackdrop";
 import { Logo } from "../components/Logo";
 import { assetUrl } from "../lib/assets";
 
@@ -49,7 +48,6 @@ export function Login() {
     <div className="container-x py-12">
       <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-line bg-white md:grid-cols-2">
         <div className="relative hidden bg-plum p-8 text-white md:block">
-          <VideoBackdrop opacity={0.2} />
           <img
             src={assetUrl("/images/collections/collection-new-born-essentials.jpg")}
             alt=""
@@ -94,11 +92,11 @@ export function Login() {
             {mode === "login" ? "Sign in to see your orders and saved pieces." : "It takes less than a minute."}
           </p>
 
-          <form onSubmit={submit} className="mt-5 space-y-3">
+          <form onSubmit={submit} className="mt-5 space-y-3" autoComplete="off">
             {mode === "register" && (
               <label className="block">
                 <span className="text-[11px] font-semibold text-navy/70">Name</span>
-                <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" className="field mt-1" />
+                <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" autoComplete="off" className="field mt-1" />
               </label>
             )}
             <label className="block">
@@ -106,6 +104,8 @@ export function Login() {
               <input
                 required
                 type="email"
+                name="babycon-customer-email"
+                autoComplete="off"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className="field mt-1"
@@ -118,6 +118,8 @@ export function Login() {
                   required
                   minLength={6}
                   type={show ? "text" : "password"}
+                  name="babycon-customer-password"
+                  autoComplete="new-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   className="field pr-10"

@@ -348,8 +348,18 @@ function CategoryCard({
         </div>
       </div>
 
-      <div className="mt-3 aspect-square overflow-hidden rounded-xl border border-line bg-white">
+      <div className="relative mt-3 aspect-square overflow-hidden rounded-xl border border-line bg-white">
         {draft.image ? <img src={displayUrl(draft.image)} alt={draft.name} className="size-full object-cover" /> : <span className="flex size-full items-center justify-center text-mauve"><ImageIcon className="size-5" /></span>}
+        {draft.image ? (
+          <button
+            type="button"
+            onClick={() => setDraft({ ...draft, image: null })}
+            aria-label={`Remove image for ${draft.name}`}
+            className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-berry shadow-sm transition hover:bg-berry hover:text-white"
+          >
+            <Trash2 className="size-3" /> Remove image
+          </button>
+        ) : null}
       </div>
 
       <div className="mt-3 grid gap-3">
