@@ -357,13 +357,13 @@ const REMOTE_TTL_MS = 60_000;
 let remotePromise: Promise<CatalogData | null> | null = null;
 let remoteFetchedAt = 0;
 
-async function fetchRemoteCatalog(): Promise<CatalogData | null> {
+async function fetchRemoteCatalog(fresh = false): Promise<CatalogData | null> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6_000);
     let response: Response;
     try {
-      response = await fetch("/api/catalog", {
+      response = await fetch(`/api/catalog${fresh ? "?fresh=1" : ""}`, {
         signal: controller.signal,
         headers: { accept: "application/json" },
       });
@@ -386,7 +386,7 @@ function loadRemoteCatalog(force = false): Promise<CatalogData | null> {
   const now = Date.now();
   if (!force && remotePromise && now - remoteFetchedAt < REMOTE_TTL_MS) return remotePromise;
   remoteFetchedAt = now;
-  remotePromise = fetchRemoteCatalog();
+  remotePromise = fetchRemoteCatalog(force);
   return remotePromise;
 }
 
@@ -548,19 +548,20 @@ async function hydrate(data: CatalogData): Promise<CatalogData> {
   return mapStrings(clone(data), (text) => urlByRef.get(text) ?? text) as CatalogData;
 }
 
-export async function loadCatalog(): Promise<CatalogData> {
-  if (!localStorage.getItem(CATALOG_KEY)) {
-    const remote = await loadRemoteCatalog();
-    if (remote) {
-      const serialized = JSON.stringify(remote);
-      if (cacheData && cacheRaw === serialized) return cacheData;
-      const data = await hydrate(remote);
-      cacheRaw = serialized;
-      cacheData = data;
-      return data;
-    }
-  }
+export type CatalogLoadSource = "remote" | "local";
+export type CatalogLoadResult = { catalog: CatalogData; source: CatalogLoadSource };
 
+async function adoptRemoteCatalog(remote: CatalogData, persist: boolean): Promise<CatalogData> {
+  const serialized = JSON.stringify(remote);
+  if (persist) localStorage.setItem(CATALOG_KEY, serialized);
+  if (cacheData && cacheRaw === serialized) return cacheData;
+  const data = await hydrate(remote);
+  cacheRaw = serialized;
+  cacheData = data;
+  return data;
+}
+
+async function readLocalCatalog(): Promise<CatalogData> {
   const raw = readRaw();
   const serialized = JSON.stringify(raw);
   if (cacheData && cacheRaw === serialized) return cacheData;
@@ -568,6 +569,36 @@ export async function loadCatalog(): Promise<CatalogData> {
   cacheRaw = serialized;
   cacheData = data;
   return data;
+}
+
+/**
+ * Loads the catalog together with where it came from. `fresh` bypasses both the
+ * in-memory cache and the Worker's edge cache, which is what the admin needs so a
+ * stale localStorage snapshot can never become the source of truth.
+ */
+export async function loadCatalogWithSource(
+  options: { fresh?: boolean } = {},
+): Promise<CatalogLoadResult> {
+  if (options.fresh) {
+    const remote = await loadRemoteCatalog(true);
+    if (remote) {
+      return { catalog: await adoptRemoteCatalog(remote, true), source: "remote" };
+    }
+    return { catalog: await readLocalCatalog(), source: "local" };
+  }
+
+  if (!localStorage.getItem(CATALOG_KEY)) {
+    const remote = await loadRemoteCatalog();
+    if (remote) {
+      return { catalog: await adoptRemoteCatalog(remote, false), source: "remote" };
+    }
+  }
+
+  return { catalog: await readLocalCatalog(), source: "local" };
+}
+
+export async function loadCatalog(options: { fresh?: boolean } = {}): Promise<CatalogData> {
+  return (await loadCatalogWithSource(options)).catalog;
 }
 
 function emit() {

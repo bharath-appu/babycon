@@ -35,7 +35,7 @@ import { adminAuthHeaders, adminSessionValid, clearAdminToken } from "../lib/adm
 import { assetUrl } from "../lib/assets";
 import {
   TRASH_TTL_MS,
-  loadCatalog,
+  loadCatalogWithSource,
   newTrashItem,
   removeMedia,
   saveCatalog,
@@ -127,6 +127,7 @@ function AdminConsole({
 }) {
   const [section, setSection] = useState<Section>("overview");
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
+  const [remoteReady, setRemoteReady] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -141,8 +142,23 @@ function AdminConsole({
   } | null>(null);
 
   useEffect(() => {
-    loadCatalog().then(setCatalog);
+    let cancelled = false;
+    loadCatalogWithSource({ fresh: true })
+      .then(({ catalog: next, source }) => {
+        if (cancelled) return;
+        setCatalog(next);
+        setRemoteReady(source === "remote");
+        if (source === "local") {
+          setToast("Live catalog unavailable. Reload before making changes.");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setToast("Live catalog unavailable. Reload before making changes.");
+      });
     setOrders(readOrders());
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -172,6 +188,10 @@ function AdminConsole({
   }
 
   function commit(next: CatalogData) {
+    if (!remoteReady) {
+      notify("Live catalog not loaded — reload before saving.");
+      return;
+    }
     setCatalog(next);
     saveCatalog(next);
     setSavedAt(new Date());
@@ -192,18 +212,21 @@ function AdminConsole({
         (item) => new Date(item.deletedAt).getTime() + TRASH_TTL_MS <= now,
       );
       if (!expired.length) return;
-      update((draft) => {
-        draft.trash = (draft.trash ?? []).filter(
-          (item) => new Date(item.deletedAt).getTime() + TRASH_TTL_MS > now,
-        );
-      });
+      const next = clone(catalog);
+      next.trash = (next.trash ?? []).filter(
+        (item) => new Date(item.deletedAt).getTime() + TRASH_TTL_MS > now,
+      );
+      setCatalog(next);
+      // Only push trash cleanup to the cloud after a fresh remote catalog has
+      // loaded, so a stale localStorage snapshot can never overwrite the store.
+      if (remoteReady) saveCatalog(next);
       notify(`${expired.length} expired item${expired.length === 1 ? "" : "s"} auto-deleted after 48 hours`);
     };
     purge();
     const timer = window.setInterval(purge, 60_000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog]);
+  }, [catalog, remoteReady]);
 
   function deleteEntity(
     kind: TrashKind,
