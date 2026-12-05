@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         "/api": {
-          target: env.BABYCON_API || "https://babycon.demo862k7.workers.dev",
+          target: env.BABYCON_API || "https://www.babycon.in",
           changeOrigin: true,
           secure: true,
         },
